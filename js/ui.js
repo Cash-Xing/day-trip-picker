@@ -49,7 +49,7 @@ function showLoading() {
 // 狀態二：查無資料
 function showEmpty() {
 	clearSpots()
-	spotStatusEl.append(createEl('div', 'alert alert-secondary mb-0', '查無資料，找不到符合條件的景點。'))
+	spotStatusEl.append(createEl('div', 'alert alert-secondary mb-0', '查無資料，找不到符合條件的景點。請換個關鍵字、地區或類型，或按「清除條件」重新找。'))
 }
 
 // 狀態三：連線失敗，附上重新載入按鈕
