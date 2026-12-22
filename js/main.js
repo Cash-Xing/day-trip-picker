@@ -75,28 +75,67 @@ loadMoreBtn.addEventListener('click', () => {
 	const firstNewIndex = visibleCount
 	visibleCount += PAGE_SIZE
 	updateSpots()
-	spotListEl.children[firstNewIndex]?.querySelector('button').focus({ preventScroll: true })
+	spotListEl.children[firstNewIndex]?.querySelector('button, a').focus({ preventScroll: true })
 })
 
-// 切換交通方式：重新產生卡片，讓「怎麼去」換成對應的路線
+// 切換交通方式：重新產生卡片和一日遊，換成對應的路線
 document.querySelectorAll('[name="travelMode"]').forEach((input) => {
 	input.addEventListener('change', () => {
 		if (spots.length > 0) updateSpots()
+		if (dayTrip.length > 0) updateDayTrip(sortStops(dayTrip))
 	})
 })
 
-// 更新一日遊，並重新產生面板
+// 面板裡的切換按鈕：等於幫使用者點另一個交通方式，會觸發上面的 change
+switchModeBtn.addEventListener('click', () => {
+	document.querySelector('[name="travelMode"]:not(:checked)').click()
+})
+
+// 重新產生面板；driving 是車程的結果或狀態，例如 { legs, totalMinutes }、{ isLoading: true }
+function showDayTrip(driving) {
+	const canAdd = dayTrip.length < MAX_STOPS && getCandidates(dayTrip, spots).length > 0
+	renderDayTrip(dayTrip, { canAdd, mode: getTravelMode(), ...driving })
+}
+
+// 更新一日遊：先顯示直線距離，開車時再去讀車程
 function updateDayTrip(stops) {
 	dayTrip = stops
-	const canAdd = dayTrip.length < MAX_STOPS && getCandidates(dayTrip, spots).length > 0
-	renderDayTrip(dayTrip, canAdd)
+	const needDriving = getTravelMode() === 'driving' && stops.length > 1
+	showDayTrip({ isLoading: needDriving })
+	if (needDriving) loadDriving(stops)
+}
+
+// 讀取車程，並改成較省時的順序
+async function loadDriving(stops) {
+	// 等 0.4 秒再查：連續按「換一個」時只查最後一次，不會一直呼叫免費伺服器
+	await new Promise((resolve) => setTimeout(resolve, 400))
+	if (dayTrip !== stops) return
+
+	let driving
+	try {
+		const plan = planDriving(stops, await getDrivingTable(stops))
+		if (dayTrip !== stops) return // 等待時行程又換了，舊的結果就不用
+		dayTrip = plan.stops
+		driving = plan
+	} catch (err) {
+		console.error(err)
+		if (dayTrip !== stops) return
+		driving = { isFailed: true }
+	}
+
+	// 重新產生後按鈕會是新的，所以先記住焦點在哪一站的哪個按鈕，再放回去
+	const { action, index } = dayTripListEl.contains(document.activeElement) ? document.activeElement.dataset : {}
+	showDayTrip(driving)
+	if (!action) return
+	const item = dayTripListEl.children[dayTrip.indexOf(stops[index])]
+	item.querySelector(`[data-action="${action}"]`).focus()
 }
 
 // 換一個、加一站：更新後把焦點移到新的那一站，方便鍵盤操作
 function showNewStop(stops) {
 	const newIndex = stops.findIndex((stop) => !dayTrip.includes(stop))
 	if (newIndex === -1) {
-		showDayTripMessage('附近沒有其他合適的景點可以換了。')
+		showDayTripMessages(['附近沒有其他合適的景點可以換了。'])
 		return
 	}
 	updateDayTrip(stops)
@@ -126,6 +165,11 @@ dayTripListEl.addEventListener('click', (e) => {
 })
 
 addStopBtn.addEventListener('click', () => showNewStop(addStop(dayTrip, spots)))
+
+// 關閉面板後，把焦點放回原本那張卡片（切換交通方式時卡片會重新產生，Bootstrap 找不到舊按鈕）
+document.querySelector('#dayTripPanel').addEventListener('hidden.bs.offcanvas', () => {
+	spotListEl.querySelector(`[data-action="plan"][data-id="${dayTrip[0].id}"]`)?.focus({ preventScroll: true })
+})
 
 // 重新載入按鈕是動態產生的，所以監聽外層（事件委派）
 spotStatusEl.addEventListener('click', (e) => {

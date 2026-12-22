@@ -68,6 +68,15 @@ function shorten(text, name) {
 	return end >= 15 ? clean.slice(0, end + 1) : clean.slice(0, 58) + '…'
 }
 
+// 不排進一日遊的景點與原因，原因會顯示在卡片上（2026-12-22 依官方介紹確認）
+const NO_TRIP = {
+	龜山島: '離島，需搭船並事先申請登島',
+	基隆嶼: '離島，需搭船前往',
+	阿姆坪薑母島: '需從阿姆坪碼頭搭船前往',
+	拉魯島: '日月潭的湖中島，不開放登島',
+	'拉魯島/看見拉魯平台': '官方座標標在拉魯島上，無法安排路線',
+}
+
 // 官方放錯照片的景點（檔名寫的是別的景點），不採用照片
 const WRONG_PHOTOS = ['楓香巨木群公園', '仙洞坪棋盤石', '桃米生態村', '泰雅渡假村', '九份二山地震紀念園區', '鹿谷鄉農會茶葉文化館']
 
@@ -123,6 +132,7 @@ for (const item of source) {
 		lon: Number(item.PositionLon.toFixed(5)),
 		image: getPhoto(item),
 	}
+	if (NO_TRIP[name]) spot.noTrip = NO_TRIP[name]
 	const same = byName.get(normalize(name)) || []
 	if (same.some((s) => near(s, spot))) { skipped.duplicate++; continue }
 	byName.set(normalize(name), [...same, spot])

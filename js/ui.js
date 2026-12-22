@@ -6,6 +6,12 @@ const loadMoreBtn = document.querySelector('#loadMoreBtn')
 const dayTripListEl = document.querySelector('#dayTripList')
 const dayTripStatusEl = document.querySelector('#dayTripStatus')
 const addStopBtn = document.querySelector('#addStopBtn')
+const dayTripRouteEl = document.querySelector('#dayTripRoute')
+const dayTripModeEl = document.querySelector('#dayTripMode')
+const dayTripNoteEl = document.querySelector('#dayTripNote')
+const switchModeBtn = document.querySelector('#switchModeBtn')
+
+const MODE_NAMES = { transit: '大眾運輸', driving: '開車' }
 
 // 類型代號對應的中文名稱與圖示
 const SPOT_TYPES = {
@@ -67,13 +73,35 @@ function showError() {
 }
 
 // Google 地圖路線：mode 是 transit（大眾運輸）或 driving（開車）
-function getRouteUrl(spot, mode) {
+// stops 是依序要去的地方，最後一個當目的地，其他當中途點；沒給 origin 就從使用者的位置出發
+function getRouteUrl(stops, mode, origin) {
+	const toPoint = (spot) => `${spot.lat},${spot.lon}`
 	const params = new URLSearchParams({
 		api: '1',
-		destination: `${spot.lat},${spot.lon}`,
+		destination: toPoint(stops.at(-1)),
 		travelmode: mode,
 	})
+	if (origin) params.set('origin', toPoint(origin))
+	if (stops.length > 1) params.set('waypoints', stops.slice(0, -1).map(toPoint).join('|'))
 	return `https://www.google.com/maps/dir/?${params}`
+}
+
+// 開啟 Google 地圖的連結；label 是給螢幕閱讀器聽的完整說明
+function createRouteLink(className, text, mode, url, label) {
+	const link = createEl('a', className)
+	link.href = url
+	link.target = '_blank'
+	link.rel = 'noopener'
+	link.setAttribute('aria-label', `${label}（另開 Google 地圖）`)
+	link.append(createIcon(mode === 'driving' ? 'bi-car-front' : 'bi-train-front'), ` ${text}`)
+	return link
+}
+
+// 超過 60 分鐘改用小時，例如 70 → 1 小時 10 分鐘
+function formatDuration(minutes) {
+	const hours = Math.floor(minutes / 60)
+	if (hours === 0) return `${minutes} 分鐘`
+	return minutes % 60 === 0 ? `${hours} 小時` : `${hours} 小時 ${minutes % 60} 分鐘`
 }
 
 // 以下四個小工具，景點卡片和一日遊面板共用
@@ -131,12 +159,7 @@ function createSpotCard(spot, mode) {
 	planBtn.setAttribute('aria-label', `排一日遊，從${spot.name}出發`)
 	planBtn.append(createIcon('bi-map'), ' 排一日遊')
 
-	const route = createEl('a', 'btn btn-outline-brand')
-	route.href = getRouteUrl(spot, mode)
-	route.target = '_blank'
-	route.rel = 'noopener'
-	route.setAttribute('aria-label', `${spot.name}的${mode === 'driving' ? '開車' : '大眾運輸'}路線（另開 Google 地圖）`)
-	route.append(createIcon(mode === 'driving' ? 'bi-car-front' : 'bi-train-front'), ' 怎麼去')
+	const route = createRouteLink('btn btn-outline-brand', '怎麼去', mode, getRouteUrl([spot], mode), `${spot.name}的${MODE_NAMES[mode]}路線`)
 
 	body.append(
 		top,
@@ -148,7 +171,15 @@ function createSpotCard(spot, mode) {
 	if (spot.notice) body.append(createNoticeEl(spot))
 
 	const actions = createEl('div', 'd-flex flex-wrap gap-2 mt-auto')
-	actions.append(planBtn, route)
+	// 要搭船的離島等景點不排一日遊，改成說明原因
+	if (spot.noTrip) {
+		const reason = createEl('p', 'text-body-secondary small')
+		reason.append(createIcon('bi-info-circle'), ` 不排入一日遊：${spot.noTrip}`)
+		body.append(reason)
+	} else {
+		actions.append(planBtn)
+	}
+	actions.append(route)
 	body.append(actions)
 	card.append(createPhotoEl(spot), body)
 	col.append(card)
@@ -168,8 +199,23 @@ function renderSpots(list, visibleCount, mode) {
 	loadMoreBtn.classList.toggle('d-none', visible.length === list.length)
 }
 
+// 兩站之間：開車顯示車程；大眾運輸或讀不到車程時，顯示直線距離
+function createLegEl(stop, next, leg, mode, isLoading) {
+	const legEl = createEl('p', 'day-trip-leg small mb-0')
+	let text = `到下一站直線約 ${getDistance(stop, next).toFixed(1)} 公里`
+	if (leg) text = `開車到下一站約 ${formatDuration(leg.minutes)}（${leg.km.toFixed(1)} 公里）`
+	else if (isLoading) text += '，車程計算中…'
+	legEl.append(createIcon('bi-arrow-down'), ` ${text}`)
+
+	// Google 的大眾運輸路線不能有中途點，所以每一段各給一個連結
+	if (mode === 'transit') {
+		legEl.append(' ', createRouteLink('text-nowrap', '怎麼搭車', mode, getRouteUrl([next], mode, stop), `從${stop.name}到${next.name}的大眾運輸路線`))
+	}
+	return legEl
+}
+
 // 一日遊的其中一站：第一站是使用者選的，所以沒有更換和刪除按鈕
-function createStopItem(stop, index, stops) {
+function createStopItem(stop, index, stops, { mode, legs, isLoading }) {
 	const item = createEl('li', 'day-trip-stop')
 	item.dataset.type = stop.type
 	item.append(
@@ -188,14 +234,12 @@ function createStopItem(stop, index, stops) {
 		// 至少保留 2 站，所以 3 站時才能刪除
 		if (stops.length > 2) actions.append(createStopBtn('remove', index, '刪除', stop))
 		item.append(actions)
+	} else if (mode === 'transit') {
+		item.append(createRouteLink('btn btn-sm btn-outline-brand', '怎麼去第一站', mode, getRouteUrl([stop], mode), `到${stop.name}的大眾運輸路線`))
 	}
 
 	const next = stops[index + 1]
-	if (next) {
-		const distance = createEl('p', 'day-trip-distance small mb-0')
-		distance.append(createIcon('bi-arrow-down'), ` 到下一站約 ${getDistance(stop, next).toFixed(1)} 公里`)
-		item.append(distance)
-	}
+	if (next) item.append(createLegEl(stop, next, legs?.[index], mode, isLoading))
 	return item
 }
 
@@ -208,16 +252,31 @@ function createStopBtn(action, index, text, stop) {
 	return btn
 }
 
-function showDayTripMessage(text) {
-	dayTripStatusEl.replaceChildren(createEl('div', 'alert alert-secondary', text))
+// 面板下方的提示，可以一次放好幾則
+function showDayTripMessages(texts) {
+	dayTripStatusEl.replaceChildren(...texts.map((text) => createEl('div', 'alert alert-secondary', text)))
 }
 
-// 產生一日遊面板；canAdd 代表附近還有景點可以加
-function renderDayTrip(stops, canAdd) {
-	dayTripListEl.replaceChildren(...stops.map(createStopItem))
-	dayTripStatusEl.replaceChildren()
+// 產生一日遊面板
+// canAdd：附近還有景點可以加；mode：交通方式；legs、totalMinutes：各段與全部車程，還沒讀到時沒有值
+// farStops：車子開不到的景點；isLoading：車程讀取中；isFailed：車程讀取失敗
+function renderDayTrip(stops, { canAdd, mode, legs, totalMinutes, farStops = [], isLoading, isFailed }) {
+	dayTripListEl.replaceChildren(...stops.map((stop, i) => createStopItem(stop, i, stops, { mode, legs, isLoading })))
 	addStopBtn.classList.toggle('d-none', !canAdd)
+	dayTripModeEl.textContent = MODE_NAMES[mode]
+	switchModeBtn.textContent = `改成${mode === 'driving' ? MODE_NAMES.transit : MODE_NAMES.driving}`
 
-	if (stops.length === 1) showDayTripMessage(`附近 ${MAX_KM} 公里內沒有合適的景點，請換一個景點當第一站。`)
-	else if (stops.length < MAX_STOPS && !canAdd) showDayTripMessage(`附近合適的景點不多，只排得出 ${stops.length} 站。`)
+	const messages = farStops.map((stop) => `${stop.name}離道路超過 1 公里，車程只算到最近的道路，之後要步行。`)
+	if (stops.length === 1) messages.push(`附近 ${MAX_KM} 公里內沒有合適的景點，請換一個景點當第一站。`)
+	else if (stops.length < MAX_STOPS && !canAdd) messages.push(`附近合適的景點不多，只排得出 ${stops.length} 站。`)
+	if (isFailed) messages.push('車程暫時讀不到，先顯示直線距離。行程和 Google 地圖路線仍可使用。')
+	showDayTripMessages(messages)
+
+	// 開車可以放中途點，所以整天只要一個連結
+	dayTripRouteEl.classList.toggle('d-none', mode !== 'driving' || stops.length === 1)
+	dayTripRouteEl.href = getRouteUrl(stops, 'driving')
+
+	dayTripNoteEl.textContent = legs
+		? `站與站之間開車共約 ${formatDuration(totalMinutes)}${stops.length > 2 ? '，已排成較省時的順序' : ''}。車程不含即時路況和停車時間，實際可能更久。出發前請先確認開放時間。`
+		: '站與站之間是直線距離，實際路程會更長。出發前請先確認開放時間與交通方式。'
 }

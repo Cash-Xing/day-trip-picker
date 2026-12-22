@@ -278,9 +278,13 @@ section,
 	text-align: center;
 }
 
-.day-trip-distance {
+.day-trip-leg {
 	margin-top: 1rem;
 	color: var(--brand);
+}
+
+.day-trip-leg a {
+	color: inherit;
 }
 
 /* 我的行程 */

@@ -3,6 +3,7 @@ const MAX_STOPS = 3 // 一天最多幾站
 const NEAR_KM = 10 // 優先推薦的範圍（公里）
 const MAX_KM = 15 // 附近景點不夠時，最遠找到這裡
 const MIN_GAP_KM = 0.5 // 兩站太近通常是同一個地方，所以至少要相距 500 公尺
+const FAR_ROAD_M = 1000 // 離道路超過 1 公里的景點，要提醒車子開不到
 
 // 兩個景點的直線距離（公里）：地球是圓的，所以用 Haversine 公式計算
 function getDistance(a, b) {
@@ -13,9 +14,9 @@ function getDistance(a, b) {
 	return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
 
-// 能不能和目前的行程搭配：沒有公告、有介紹，而且和每一站的類型不同、距離不會太近
+// 能不能和目前的行程搭配：不用搭船（noTrip）、沒有公告、有介紹，而且和每一站的類型不同、距離不會太近
 function canJoin(spot, stops) {
-	if (spot.notice || !spot.description) return false
+	if (spot.noTrip || spot.notice || !spot.description) return false
 	return stops.every((stop) => stop.type !== spot.type && getDistance(stop, spot) >= MIN_GAP_KM)
 }
 
@@ -61,4 +62,25 @@ function planDayTrip(first, allSpots) {
 	let stops = [first]
 	for (let i = 1; i < MAX_STOPS; i++) stops = addStop(stops, allSpots)
 	return stops
+}
+
+// 開車的走法：第一站固定，比較「1→2→3」和「1→3→2」，選總時間較短的
+function planDriving(stops, { durations, distances, roadDistances }) {
+	const orders = stops.length === 3 ? [[0, 1, 2], [0, 2, 1]] : [[0, 1]]
+	const plans = orders.map((order) => {
+		// 把順序拆成一段一段，例如 [0, 2, 1] 會變成 0→2 和 2→1
+		const legs = order.slice(1).map((to, i) => {
+			const from = order[i]
+			// 秒換成分鐘，不到 1 分鐘算 1 分鐘
+			const minutes = Math.max(1, Math.round(durations[from][to] / 60))
+			return { minutes, km: distances[from][to] / 1000 }
+		})
+		return {
+			stops: order.map((i) => stops[i]),
+			legs,
+			totalMinutes: legs.reduce((sum, leg) => sum + leg.minutes, 0),
+			farStops: stops.filter((stop, i) => roadDistances[i] > FAR_ROAD_M),
+		}
+	})
+	return plans.reduce((best, plan) => (plan.totalMinutes < best.totalMinutes ? plan : best))
 }

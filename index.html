@@ -120,16 +120,18 @@
 				<button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="關閉"></button>
 			</div>
 			<div class="offcanvas-body" id="dayTripBody">
-				<p>以你選的景點為第一站，推薦附近不同類型的景點，不喜歡可以換掉。</p>
+				<p class="mb-2">以你選的景點為第一站，推薦附近不同類型的景點，不喜歡可以換掉。</p>
+				<p>交通方式：<strong id="dayTripMode"></strong><button class="btn btn-sm btn-outline-brand ms-2" type="button" id="switchModeBtn"></button></p>
 				<ol class="list-unstyled mb-0" id="dayTripList"></ol>
 				<div id="dayTripStatus" aria-live="polite"></div>
 				<button class="btn btn-outline-brand w-100 d-none" type="button" id="addStopBtn"><i class="bi bi-plus-lg" aria-hidden="true"></i> 加一站</button>
-				<p class="small text-body-secondary mt-4 mb-0">站與站之間是直線距離，實際路程會更長。出發前請先確認開放時間與交通方式。</p>
+				<a class="btn btn-accent w-100 mt-3 d-none" id="dayTripRoute" target="_blank" rel="noopener"><i class="bi bi-car-front" aria-hidden="true"></i> 在 Google 地圖看整天路線</a>
+				<p class="small text-body-secondary mt-4 mb-0" id="dayTripNote"></p>
 			</div>
 		</div>
 
 		<footer class="site-footer py-4">
-			<div class="container small">景點資料與照片：<a href="https://data.gov.tw/dataset/7777">交通部觀光署「景點－觀光資訊資料庫」</a>（政府資料開放授權條款第 1 版），經本站篩選、分類與節錄；照片直接連到各縣市政府與風景區管理處等官方網站。天氣：<a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）。</div>
+			<div class="container small">景點資料與照片：<a href="https://data.gov.tw/dataset/7777">交通部觀光署「景點－觀光資訊資料庫」</a>（政府資料開放授權條款第 1 版），經本站篩選、分類與節錄；照片直接連到各縣市政府與風景區管理處等官方網站。車程：<a href="https://project-osrm.org/">OSRM</a>，地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）。天氣：<a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）。</div>
 		</footer>
 
 		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
