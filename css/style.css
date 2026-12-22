@@ -1,0 +1,177 @@
+/* 全站共用顏色：要換配色只改這裡 */
+:root {
+	--brand: #175c56;
+	--brand-dark: #0f433f;
+	--accent: #ffc94a;
+	--ink: #1d2b2a;
+	--mist: #eaf3f1;
+	--paper: #f8f0df;
+	--nature: #2f7d4f;
+	--oldstreet: #b4472e;
+	--museum: #4a5fa5;
+	--family: #a8480f;
+}
+
+html {
+	scroll-behavior: smooth;
+}
+
+body {
+	color: var(--ink);
+	font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif;
+}
+
+/* 避免跳到區塊時，標題被固定導覽列蓋住 */
+section,
+#top {
+	scroll-margin-top: 4rem;
+}
+
+/* 導覽列 */
+.site-nav {
+	background: #fff;
+	border-bottom: 1px solid #d5e2df;
+}
+
+.site-nav .navbar-brand {
+	color: var(--brand);
+}
+
+/* 首屏：手機版插畫放在表單下方，桌面版鋪滿整個區塊 */
+.hero {
+	position: relative;
+	padding-bottom: 80vw;
+	background: var(--paper);
+}
+
+.hero::before {
+	content: '';
+	position: absolute;
+	inset: auto 0 0;
+	height: 90vw;
+	background: url('../images/hero.jpg') right bottom / auto 100% no-repeat;
+	/* 上緣淡出，讓插畫和紙張底色自然接合 */
+	mask-image: linear-gradient(to bottom, transparent, #000 25%);
+}
+
+.hero > .container {
+	position: relative;
+}
+
+.hero h1 {
+	color: var(--brand);
+}
+
+.hero .lead {
+	font-weight: 400;
+	text-wrap: balance;
+}
+
+.plan-panel {
+	background: #fff;
+	border: 1px solid #e2d6bb;
+	border-radius: 0.75rem;
+}
+
+@media (min-width: 992px) {
+	.hero {
+		display: flex;
+		align-items: center;
+		min-height: clamp(34rem, 50vw, 56rem);
+		padding-bottom: 0;
+	}
+
+	.hero::before {
+		inset: 0;
+		height: auto;
+		background-position: right top;
+		background-size: cover;
+		mask-image: none;
+	}
+}
+
+/* 按鈕 */
+.btn-accent {
+	--bs-btn-bg: var(--accent);
+	--bs-btn-border-color: var(--accent);
+	--bs-btn-color: var(--ink);
+	--bs-btn-hover-bg: #f5b820;
+	--bs-btn-hover-border-color: #f5b820;
+	--bs-btn-hover-color: var(--ink);
+	--bs-btn-active-bg: #e8aa0e;
+	--bs-btn-active-border-color: #e8aa0e;
+	--bs-btn-active-color: var(--ink);
+	font-weight: 700;
+}
+
+.btn-outline-brand {
+	--bs-btn-color: var(--brand);
+	--bs-btn-border-color: var(--brand);
+	--bs-btn-hover-bg: var(--brand);
+	--bs-btn-hover-border-color: var(--brand);
+	--bs-btn-hover-color: #fff;
+	--bs-btn-active-bg: var(--brand-dark);
+	--bs-btn-active-border-color: var(--brand-dark);
+	--bs-btn-active-color: #fff;
+}
+
+.btn-accent:focus-visible,
+.btn-outline-brand:focus-visible {
+	outline: 3px solid var(--ink);
+	outline-offset: 2px;
+}
+
+/* 景點卡片：依類型換顏色 */
+.spot-card {
+	--type-color: var(--brand);
+	border-color: #d5e2df;
+}
+
+.spot-card[data-type='nature'] {
+	--type-color: var(--nature);
+}
+
+.spot-card[data-type='oldstreet'] {
+	--type-color: var(--oldstreet);
+}
+
+.spot-card[data-type='museum'] {
+	--type-color: var(--museum);
+}
+
+.spot-card[data-type='family'] {
+	--type-color: var(--family);
+}
+
+.spot-type {
+	color: var(--type-color);
+	font-weight: 700;
+}
+
+/* 我的行程 */
+.trips {
+	background: var(--mist);
+}
+
+.trip-empty {
+	background: #fff;
+	border: 1px dashed #8fb0aa;
+	border-radius: 0.5rem;
+}
+
+/* 頁尾 */
+.site-footer {
+	background: var(--brand-dark);
+	color: #fff;
+}
+
+.site-footer a {
+	color: inherit;
+}
+
+/* 使用者在系統設定減少動態效果時，關閉平滑捲動 */
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+}

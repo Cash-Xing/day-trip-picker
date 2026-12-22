@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content="依日期、地區與天氣，推薦適合的一日遊景點。" />
+		<title>今天去哪玩｜一日遊靈感推薦</title>
+		<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" />
+		<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet" />
+		<link href="./css/style.css" rel="stylesheet" />
+	</head>
+	<body>
+		<!-- 導覽列：只有兩個連結，手機版也直接並排顯示 -->
+		<nav class="navbar navbar-expand sticky-top site-nav" aria-label="主要導覽">
+			<div class="container">
+				<a class="navbar-brand fw-bold" href="#top"><i class="bi bi-signpost-split-fill" aria-hidden="true"></i> 今天去哪玩</a>
+				<ul class="navbar-nav ms-auto">
+					<li class="nav-item"><a class="nav-link" href="#spots">找景點</a></li>
+					<li class="nav-item"><a class="nav-link" href="#trips">我的行程</a></li>
+				</ul>
+			</div>
+		</nav>
+
+		<main>
+			<!-- 首屏：選日期、地區，或直接抽籤 -->
+			<header class="hero" id="top">
+				<div class="container py-5">
+					<div class="row">
+						<div class="col-lg-5">
+							<h1 class="display-5 fw-bold">今天去哪玩？</h1>
+							<p class="lead mb-4">從雙北、基隆出發，看天氣挑一個當天來回的地方。</p>
+							<form class="plan-panel p-4" id="planForm">
+								<div class="row g-3">
+									<div class="col-sm-6">
+										<label class="form-label" for="tripDate">出發日期</label>
+										<input class="form-control" type="date" id="tripDate" />
+									</div>
+									<div class="col-sm-6">
+										<label class="form-label" for="regionSelect">想去的地區</label>
+										<select class="form-select" id="regionSelect">
+											<option value="">全部地區</option>
+											<option value="north">雙北、基隆、宜蘭</option>
+											<option value="taoyuan">桃園、新竹、苗栗</option>
+											<option value="central">台中、彰化、南投</option>
+										</select>
+									</div>
+									<div class="col-12">
+										<button class="btn btn-accent btn-lg w-100" type="button" id="drawBtn"><i class="bi bi-shuffle" aria-hidden="true"></i> 幫我決定</button>
+									</div>
+								</div>
+							</form>
+						</div>
+					</div>
+				</div>
+			</header>
+
+			<!-- 景點列表 -->
+			<section class="py-5" id="spots" aria-labelledby="spotsTitle">
+				<div class="container">
+					<h2 class="fw-bold mb-4" id="spotsTitle">找景點</h2>
+					<div class="row g-3 mb-4">
+						<div class="col-md-8">
+							<label class="form-label" for="keywordInput">關鍵字</label>
+							<input class="form-control" type="search" id="keywordInput" placeholder="景點名稱或縣市" />
+						</div>
+						<div class="col-md-4">
+							<label class="form-label" for="typeSelect">景點類型</label>
+							<select class="form-select" id="typeSelect">
+								<option value="">全部類型</option>
+								<option value="nature">海邊山林</option>
+								<option value="oldstreet">老街美食</option>
+								<option value="museum">展覽室內</option>
+								<option value="family">親子樂園</option>
+							</select>
+						</div>
+					</div>
+
+					<!-- 載入中、查無資料、連線失敗的提示位置（第 3 步使用） -->
+					<div id="spotStatus" aria-live="polite"></div>
+
+					<!-- 示範卡片：第 3 步改由 JavaScript 依 spots.json 產生 -->
+					<div class="row g-4" id="spotList">
+						<div class="col-sm-6 col-lg-4">
+							<article class="card spot-card h-100" data-type="nature">
+								<div class="card-body d-flex flex-column">
+									<p class="spot-type mb-2"><i class="bi bi-tree-fill" aria-hidden="true"></i> 海邊山林</p>
+									<h3 class="h5 card-title fw-bold">和平島地質公園</h3>
+									<p class="text-body-secondary small mb-2"><i class="bi bi-geo-alt" aria-hidden="true"></i> 基隆市</p>
+									<p class="card-text">可以近距離看海蝕地形的海岸公園。</p>
+									<button class="btn btn-outline-brand mt-auto align-self-start" type="button">加入行程</button>
+								</div>
+							</article>
+						</div>
+						<div class="col-sm-6 col-lg-4">
+							<article class="card spot-card h-100" data-type="oldstreet">
+								<div class="card-body d-flex flex-column">
+									<p class="spot-type mb-2"><i class="bi bi-shop" aria-hidden="true"></i> 老街美食</p>
+									<h3 class="h5 card-title fw-bold">大溪老街</h3>
+									<p class="text-body-secondary small mb-2"><i class="bi bi-geo-alt" aria-hidden="true"></i> 桃園市</p>
+									<p class="card-text">逛巴洛克式立面的老屋，順便吃豆干。</p>
+									<button class="btn btn-outline-brand mt-auto align-self-start" type="button">加入行程</button>
+								</div>
+							</article>
+						</div>
+						<div class="col-sm-6 col-lg-4">
+							<article class="card spot-card h-100" data-type="museum">
+								<div class="card-body d-flex flex-column">
+									<p class="spot-type mb-2"><i class="bi bi-bank" aria-hidden="true"></i> 展覽室內</p>
+									<h3 class="h5 card-title fw-bold">國立自然科學博物館</h3>
+									<p class="text-body-secondary small mb-2"><i class="bi bi-geo-alt" aria-hidden="true"></i> 台中市</p>
+									<p class="card-text">展區大多在室內，下雨天也能慢慢逛。</p>
+									<button class="btn btn-outline-brand mt-auto align-self-start" type="button">加入行程</button>
+								</div>
+							</article>
+						</div>
+					</div>
+				</div>
+			</section>
+
+			<!-- 我的行程 -->
+			<section class="trips py-5" id="trips" aria-labelledby="tripsTitle">
+				<div class="container">
+					<h2 class="fw-bold mb-4" id="tripsTitle">我的行程</h2>
+					<div id="tripList">
+						<p class="trip-empty p-4 mb-0">還沒有行程。看到喜歡的景點，按「加入行程」就會放在這裡。</p>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="site-footer py-4">
+			<div class="container small">天氣資料來源：<a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）</div>
+		</footer>
+
+		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
+		<script src="https://cdn.jsdelivr.net/npm/axios@1.22.0/dist/axios.min.js"></script>
+	</body>
+</html>
