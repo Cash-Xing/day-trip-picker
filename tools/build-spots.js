@@ -1,0 +1,92 @@
+// 把觀光署的 AttractionList.json 整理成網站用的 data/spots.json
+// 用法（需要 Node.js，網站本身不會用到這支程式）：
+//   node tools/build-spots.js <AttractionList.json 的路徑>
+// 原始檔下載：https://data.gov.tw/dataset/7777
+const fs = require('fs')
+const path = require('path')
+
+const REGIONS = {
+	north: ['臺北市', '新北市', '基隆市', '宜蘭縣'],
+	taoyuan: ['桃園市', '新竹市', '新竹縣', '苗栗縣'],
+	central: ['臺中市', '彰化縣', '南投縣'],
+}
+
+// 精選景點：列表排在最前面（名稱需和官方資料相同）
+const FEATURED = `和平島地質公園,南港山系_象山親山步道,野柳地質公園,十分瀑布公園,九份老街,淡水老街,三峽老街,深坑老街,國立故宮博物院,國立海洋科技博物館,蘭陽博物館,新北市立鶯歌陶瓷博物館,國立傳統藝術中心宜蘭傳藝園區,國立臺灣科學教育館,臺北市立兒童新樂園,永安漁港,石門水庫,獅頭山,新竹漁港,大溪老街,內灣老街,北埔老街,勝興車站,臺灣客家文化館,三義木雕博物館,玻璃工藝博物館,新竹市立動物園,飛牛牧場,小人國,六福村主題遊樂園,高美濕地_高美野生動物保護區,水社碼頭,溪頭自然教育園區,大坑9號及9-1號登山步道,鹿港老街,審計新村,集集火車站,第二市場,國立自然科學博物館,國立台灣美術館,臺中國家歌劇院,臺中綠美圖(臺中市立美術館與臺中市立圖書館),九族文化村,清境農場,麗寶樂園渡假區,台明將台灣玻璃館`.split(',')
+
+// 由上往下比對，先符合的先採用。has(...) 檢查官方的分類代碼
+const TYPE_RULES = [
+	['family', (n, has) => /樂園|遊樂園|動物園|農場|牧場|農園|果園|莊園|休閒農業|觀光工廠|小人國|文化村|科學教育館/.test(n) || has(20)],
+	['food', (n) => /老街|商圈|夜市|市場|商店街|地下街|美食|漁港/.test(n)],
+	['nature', (n) => /步道|古道|瀑布|濕地|森林|水庫|自行車道|單車道|鐵馬道|海灘|沙灘|海岸|海水浴場|溫泉|冷泉|地質|生態公園|[山湖潭溪岬泉]$/.test(n)],
+	['family', (n, has) => has(9, 14)],
+	['museum', (n) => !/遊客中心|旅遊中心|旅服中心|服務中心|活動中心/.test(n) && /館|藝術中心|文化中心|藝文中心|劇場|劇院|戲院|戲苑|藝廊|畫廊|美術|文創|工坊|工作室|歌劇院|綠美圖/.test(n)],
+	['culture', (n, has) => /[宮廟寺祠堂]$|教堂|孔廟|古厝|故居|古蹟|城門|車站|老宅|燈塔/.test(n) || has(3, 4, 22)],
+	['nature', (n, has) => has(2, 7, 8, 10, 11, 16, 17, 19, 24)],
+	['food', (n, has) => has(6)],
+	['museum', (n, has) => has(5, 25, 26)],
+	['leisure', () => true],
+]
+
+// 規則判斷不準的景點，直接指定類型
+const TYPE_FIX = { 審計新村: 'food', 國立故宮博物院: 'museum' }
+
+const INDOOR = /博物館|美術館|文化館|文物館|展示館|陳列館|故事館|紀念館|藝術館|科學教育館|圖書館|生活館|體驗館|玻璃館|探索館|歌劇院|劇場|劇院|戲院|戲苑|藝廊|畫廊|地下街|觀光工廠|綠美圖|故宮/
+const CLOSED = /封閉|關閉|暫停開放|歇業/
+
+const normalize = (s) => s.replace(/台/g, '臺').replace(/\s/g, '')
+const near = (a, b) => Math.hypot(a.lat - b.lat, a.lon - b.lon) < 0.015
+
+// 取前一兩句當介紹；官方只寫「無」或重複名稱時留空
+function shorten(text, name) {
+	const clean = text.replace(/\s+/g, ' ').replace(/^(\s*【[^】]*】)+/, '').trim()
+	if (clean === '無' || clean.replace(/介紹$/, '') === name.replace(/\(.*\)$/, '')) return ''
+	if (clean.length <= 60) return clean
+	const end = clean.slice(0, 61).lastIndexOf('。')
+	return end >= 15 ? clean.slice(0, end + 1) : clean.slice(0, 58) + '…'
+}
+
+const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''))
+const source = Array.isArray(raw) ? raw : Object.values(raw).find(Array.isArray)
+const spots = []
+const skipped = { region: 0, closed: 0, duplicate: 0 }
+
+// 較新的資料先處理，重複時就會留下較新的那一筆
+source.sort((a, b) => FEATURED.includes(b.AttractionName) - FEATURED.includes(a.AttractionName) || String(b.UpdateTime).localeCompare(String(a.UpdateTime)))
+const byName = new Map()
+
+for (const item of source) {
+	const city = item.PostalAddress?.City
+	const region = Object.keys(REGIONS).find((key) => REGIONS[key].includes(city))
+	if (!region) { skipped.region++; continue }
+	if (item.ServiceStatus !== 1 || CLOSED.test(item.AttractionName)) { skipped.closed++; continue }
+
+	const name = item.AttractionName.replace(/^.{2}：/, '').replace(/_/g, '－').trim()
+	const spot = {
+		id: item.AttractionID.replace('Attraction_', ''),
+		name,
+		region,
+		city,
+		town: item.PostalAddress.Town,
+		type: '',
+		indoor: false,
+		featured: FEATURED.includes(item.AttractionName),
+		description: shorten(item.Description, name),
+		lat: Number(item.PositionLat.toFixed(5)),
+		lon: Number(item.PositionLon.toFixed(5)),
+	}
+	const same = byName.get(normalize(name)) || []
+	if (same.some((s) => near(s, spot))) { skipped.duplicate++; continue }
+	byName.set(normalize(name), [...same, spot])
+
+	const has = (...codes) => codes.some((c) => (item.AttractionClasses || []).includes(c))
+	spot.type = TYPE_FIX[name] || TYPE_RULES.find(([, test]) => test(name, has))[0]
+	spot.indoor = !/園$/.test(name) && (INDOOR.test(name) || (spot.type === 'museum' && /館/.test(name)) || (has(14) && spot.type === 'family'))
+	spots.push(spot)
+}
+
+spots.sort((a, b) => b.featured - a.featured || a.id.localeCompare(b.id))
+const out = path.join(__dirname, '..', 'data', 'spots.json')
+fs.mkdirSync(path.dirname(out), { recursive: true })
+fs.writeFileSync(out, '[\n' + spots.map((s) => JSON.stringify(s)).join(',\n') + '\n]\n')
+console.log(`完成：${spots.length} 筆，略過`, skipped)
