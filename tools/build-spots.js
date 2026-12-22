@@ -68,6 +68,29 @@ function shorten(text, name) {
 	return end >= 15 ? clean.slice(0, end + 1) : clean.slice(0, 58) + '…'
 }
 
+// 官方放錯照片的景點（檔名寫的是別的景點），不採用照片
+const WRONG_PHOTOS = ['楓香巨木群公園', '仙洞坪棋盤石', '桃米生態村', '泰雅渡假村', '九份二山地震紀念園區', '鹿谷鄉農會茶葉文化館']
+
+// 不採用的照片網址（寫其中一段就好）：官方的「找不到圖片」、失效連結，以及超過 5 MB 的原圖（2026-12-22 檢查）
+const BAD_PHOTOS = [
+	'notfound/miss.jpg',
+	'201125103555_M0',
+	'tycg.gov.tw/image/64006/',
+	'trimt-nsa.gov.tw/_api/content/images/attractions/147527/',
+	...'11003052 11003071 11003184 11003407 11003663 11003668 11003669 11003672 11003677 11003680 11003697 11003888 11003918 11003926 11004044 11004059 11005694'.split(' ').map((id) => `northguan-nsa.gov.tw/att/pic/${id}`),
+	...'170706050748_M0 200902015345_M0 201016035223_M0 220427031850_M0'.split(' '),
+	...'8e0c7afe 371e3080 69b346d9 796d2b4a 210c95ee 032f6341 57698b86'.split(' '),
+]
+
+// 取官方的第一張照片，不能用時留空，網站會改顯示類型圖示
+function getPhoto(item) {
+	const url = item.Images?.[0]?.URL || ''
+	if (!url.startsWith('https://') || WRONG_PHOTOS.includes(item.AttractionName)) return ''
+	if (BAD_PHOTOS.some((part) => url.includes(part))) return ''
+	// 日月潭網站可以指定寬度，所以改要 640px 的小圖
+	return url.replace('&w=0&h=0', '&w=640&h=0')
+}
+
 const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''))
 const source = Array.isArray(raw) ? raw : Object.values(raw).find(Array.isArray)
 const spots = []
@@ -98,6 +121,7 @@ for (const item of source) {
 		notice,
 		lat: Number(item.PositionLat.toFixed(5)),
 		lon: Number(item.PositionLon.toFixed(5)),
+		image: getPhoto(item),
 	}
 	const same = byName.get(normalize(name)) || []
 	if (same.some((s) => near(s, spot))) { skipped.duplicate++; continue }
@@ -113,4 +137,4 @@ spots.sort((a, b) => b.featured - a.featured || a.id.localeCompare(b.id))
 const out = path.join(__dirname, '..', 'data', 'spots.json')
 fs.mkdirSync(path.dirname(out), { recursive: true })
 fs.writeFileSync(out, '[\n' + spots.map((s) => JSON.stringify(s)).join(',\n') + '\n]\n')
-console.log(`完成：${spots.length} 筆，略過`, skipped)
+console.log(`完成：${spots.length} 筆，有照片 ${spots.filter((s) => s.image).length} 筆，略過`, skipped)

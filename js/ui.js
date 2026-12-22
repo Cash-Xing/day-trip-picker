@@ -20,7 +20,7 @@ const SPOT_TYPES = {
 // 建立元素的小工具：文字一律用 textContent，外部資料裡就算有 HTML 也不會被執行
 function createEl(tag, className, text) {
 	const el = document.createElement(tag)
-	el.className = className
+	if (className) el.className = className
 	if (text) el.textContent = text
 	return el
 }
@@ -76,7 +76,22 @@ function getRouteUrl(spot, mode) {
 	return `https://www.google.com/maps/dir/?${params}`
 }
 
-// 以下三個小工具，景點卡片和一日遊面板共用
+// 以下四個小工具，景點卡片和一日遊面板共用
+// 景點照片：底層先放類型圖示，照片讀到了就蓋住它；讀不到就移除照片，留下圖示
+function createPhotoEl(spot) {
+	const photo = createEl('div', 'spot-photo')
+	photo.append(createIcon(SPOT_TYPES[spot.type].icon))
+	if (!spot.image) return photo
+
+	const img = createEl('img')
+	img.loading = 'lazy' // 捲到附近才下載，要寫在 src 前面
+	img.alt = `${spot.name}的照片`
+	img.addEventListener('error', () => img.remove())
+	img.src = spot.image
+	photo.append(img)
+	return photo
+}
+
 function createTypeEl(spot) {
 	const type = SPOT_TYPES[spot.type]
 	const typeEl = createEl('p', 'spot-type mb-0')
@@ -135,7 +150,7 @@ function createSpotCard(spot, mode) {
 	const actions = createEl('div', 'd-flex flex-wrap gap-2 mt-auto')
 	actions.append(planBtn, route)
 	body.append(actions)
-	card.append(body)
+	card.append(createPhotoEl(spot), body)
 	col.append(card)
 	return col
 }
@@ -162,6 +177,7 @@ function createStopItem(stop, index, stops) {
 		createTypeEl(stop),
 		createEl('h3', 'h5 fw-bold mb-1', stop.name),
 		createPlaceEl(stop),
+		createPhotoEl(stop),
 	)
 	if (stop.description) item.append(createEl('p', 'mb-2', stop.description))
 	if (stop.notice) item.append(createNoticeEl(stop))

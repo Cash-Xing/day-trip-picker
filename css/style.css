@@ -169,7 +169,27 @@ section,
 
 /* 景點卡片 */
 .spot-card {
+	overflow: hidden;
 	border-color: #d5e2df;
+}
+
+/* 景點照片：先固定比例，照片載入時版面才不會跳動；底層的類型圖示在沒有照片時顯示 */
+.spot-photo {
+	position: relative;
+	display: grid;
+	place-items: center;
+	aspect-ratio: 3 / 2;
+	background: var(--mist);
+	color: var(--type-color);
+	font-size: 3rem;
+}
+
+.spot-photo img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
 }
 
 /* 依類型換顏色：卡片和一日遊的每一站共用 */
@@ -235,6 +255,13 @@ section,
 	bottom: 0;
 	left: calc(1rem - 1px);
 	border-left: 2px solid #d5e2df;
+}
+
+.day-trip-stop .spot-photo {
+	margin-bottom: 0.75rem;
+	overflow: hidden;
+	border-radius: 0.5rem;
+	aspect-ratio: 16 / 9;
 }
 
 .day-trip-number {
