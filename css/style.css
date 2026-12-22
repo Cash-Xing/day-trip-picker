@@ -136,6 +136,18 @@ section,
 	font-weight: 700;
 }
 
+.btn-brand {
+	--bs-btn-bg: var(--brand);
+	--bs-btn-border-color: var(--brand);
+	--bs-btn-color: #fff;
+	--bs-btn-hover-bg: var(--brand-dark);
+	--bs-btn-hover-border-color: var(--brand-dark);
+	--bs-btn-hover-color: #fff;
+	--bs-btn-active-bg: var(--brand-dark);
+	--bs-btn-active-border-color: var(--brand-dark);
+	--bs-btn-active-color: #fff;
+}
+
 .btn-outline-brand {
 	--bs-btn-color: var(--brand);
 	--bs-btn-border-color: var(--brand);
@@ -149,38 +161,39 @@ section,
 
 .btn-check:focus-visible + .btn-outline-brand,
 .btn-accent:focus-visible,
+.btn-brand:focus-visible,
 .btn-outline-brand:focus-visible {
 	outline: 3px solid var(--ink);
 	outline-offset: 2px;
 }
 
-/* 景點卡片：依類型換顏色 */
+/* 景點卡片 */
 .spot-card {
-	--type-color: var(--brand);
 	border-color: #d5e2df;
 }
 
-.spot-card[data-type='nature'] {
+/* 依類型換顏色：卡片和一日遊的每一站共用 */
+[data-type='nature'] {
 	--type-color: var(--nature);
 }
 
-.spot-card[data-type='food'] {
+[data-type='food'] {
 	--type-color: var(--food);
 }
 
-.spot-card[data-type='museum'] {
+[data-type='museum'] {
 	--type-color: var(--museum);
 }
 
-.spot-card[data-type='family'] {
+[data-type='family'] {
 	--type-color: var(--family);
 }
 
-.spot-card[data-type='culture'] {
+[data-type='culture'] {
 	--type-color: var(--culture);
 }
 
-.spot-card[data-type='leisure'] {
+[data-type='leisure'] {
 	--type-color: var(--leisure);
 }
 
@@ -202,6 +215,44 @@ section,
 }
 
 .text-brand {
+	color: var(--brand);
+}
+
+/* 一日遊面板：左側用編號和直線串起每一站 */
+.day-trip {
+	--bs-offcanvas-width: 27rem;
+}
+
+.day-trip-stop {
+	position: relative;
+	padding: 0 0 1.5rem 3rem;
+}
+
+.day-trip-stop:not(:last-child)::before {
+	content: '';
+	position: absolute;
+	top: 2rem;
+	bottom: 0;
+	left: calc(1rem - 1px);
+	border-left: 2px solid #d5e2df;
+}
+
+.day-trip-number {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 2rem;
+	height: 2rem;
+	border-radius: 50%;
+	background: var(--type-color);
+	color: #fff;
+	font-weight: 700;
+	line-height: 2rem;
+	text-align: center;
+}
+
+.day-trip-distance {
+	margin-top: 1rem;
 	color: var(--brand);
 }
 

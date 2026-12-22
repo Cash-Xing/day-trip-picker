@@ -5,6 +5,7 @@ const regionSelect = document.querySelector('#regionSelect')
 const typeSelect = document.querySelector('#typeSelect')
 let spots = []
 let visibleCount = PAGE_SIZE
+let dayTrip = [] // 目前排好的一日遊，dayTrip[0] 是第一站
 
 function getTravelMode() {
 	return document.querySelector('[name="travelMode"]:checked').value
@@ -74,7 +75,7 @@ loadMoreBtn.addEventListener('click', () => {
 	const firstNewIndex = visibleCount
 	visibleCount += PAGE_SIZE
 	updateSpots()
-	spotListEl.children[firstNewIndex]?.querySelector('a').focus({ preventScroll: true })
+	spotListEl.children[firstNewIndex]?.querySelector('button').focus({ preventScroll: true })
 })
 
 // 切換交通方式：重新產生卡片，讓「怎麼去」換成對應的路線
@@ -83,6 +84,48 @@ document.querySelectorAll('[name="travelMode"]').forEach((input) => {
 		if (spots.length > 0) updateSpots()
 	})
 })
+
+// 更新一日遊，並重新產生面板
+function updateDayTrip(stops) {
+	dayTrip = stops
+	const canAdd = dayTrip.length < MAX_STOPS && getCandidates(dayTrip, spots).length > 0
+	renderDayTrip(dayTrip, canAdd)
+}
+
+// 換一個、加一站：更新後把焦點移到新的那一站，方便鍵盤操作
+function showNewStop(stops) {
+	const newIndex = stops.findIndex((stop) => !dayTrip.includes(stop))
+	if (newIndex === -1) {
+		showDayTripMessage('附近沒有其他合適的景點可以換了。')
+		return
+	}
+	updateDayTrip(stops)
+	dayTripListEl.children[newIndex].querySelector('button').focus()
+}
+
+// 排一日遊：卡片是動態產生的，所以監聽外層（事件委派）
+spotListEl.addEventListener('click', (e) => {
+	const btn = e.target.closest('[data-action="plan"]')
+	if (!btn) return
+	const first = spots.find((spot) => spot.id === btn.dataset.id)
+	updateDayTrip(planDayTrip(first, spots))
+	document.querySelector('#dayTripBody').scrollTop = 0
+})
+
+// 面板裡的「換一個」和「刪除」
+dayTripListEl.addEventListener('click', (e) => {
+	const btn = e.target.closest('[data-action]')
+	if (!btn) return
+	const index = Number(btn.dataset.index)
+	if (btn.dataset.action === 'swap') {
+		showNewStop(swapStop(dayTrip, index, spots))
+	} else {
+		updateDayTrip(dayTrip.filter((stop, i) => i !== index))
+		addStopBtn.focus()
+	}
+})
+
+addStopBtn.addEventListener('click', () => showNewStop(addStop(dayTrip, spots)))
 
 // 重新載入按鈕是動態產生的，所以監聽外層（事件委派）
 spotStatusEl.addEventListener('click', (e) => {

@@ -3,6 +3,9 @@ const spotStatusEl = document.querySelector('#spotStatus')
 const spotCountEl = document.querySelector('#spotCount')
 const spotListEl = document.querySelector('#spotList')
 const loadMoreBtn = document.querySelector('#loadMoreBtn')
+const dayTripListEl = document.querySelector('#dayTripList')
+const dayTripStatusEl = document.querySelector('#dayTripStatus')
+const addStopBtn = document.querySelector('#addStopBtn')
 
 // 類型代號對應的中文名稱與圖示
 const SPOT_TYPES = {
@@ -73,23 +76,47 @@ function getRouteUrl(spot, mode) {
 	return `https://www.google.com/maps/dir/?${params}`
 }
 
-function createSpotCard(spot, mode) {
+// 以下三個小工具，景點卡片和一日遊面板共用
+function createTypeEl(spot) {
 	const type = SPOT_TYPES[spot.type]
+	const typeEl = createEl('p', 'spot-type mb-0')
+	typeEl.append(createIcon(type.icon), ` ${type.label}`)
+	return typeEl
+}
+
+function createPlaceEl(spot) {
+	const place = createEl('p', 'text-body-secondary small mb-2')
+	place.append(createIcon('bi-geo-alt'), ` ${spot.city}${spot.town}${spot.indoor ? '・室內' : ''}`)
+	return place
+}
+
+function createNoticeEl(spot) {
+	const notice = createEl('p', 'spot-notice small')
+	notice.append(createIcon('bi-exclamation-triangle-fill'), ` 公告：${spot.notice.replace(/^公告：/, '')}`)
+	return notice
+}
+
+function createSpotCard(spot, mode) {
 	const col = createEl('div', 'col-sm-6 col-lg-4')
 	const card = createEl('article', 'card spot-card h-100')
 	card.dataset.type = spot.type
 	const body = createEl('div', 'card-body d-flex flex-column')
 
 	const top = createEl('div', 'd-flex justify-content-between align-items-start gap-2 mb-2')
-	const typeEl = createEl('p', 'spot-type mb-0')
-	typeEl.append(createIcon(type.icon), ` ${type.label}`)
-	top.append(typeEl)
+	top.append(createTypeEl(spot))
 	if (spot.featured) top.append(createEl('span', 'badge spot-badge', '精選'))
 
-	const place = createEl('p', 'text-body-secondary small mb-2')
-	place.append(createIcon('bi-geo-alt'), ` ${spot.city}${spot.town}${spot.indoor ? '・室內' : ''}`)
+	// data-bs-toggle 讓 Bootstrap 打開面板；data-action 和 data-id 讓 main.js 知道要排哪個景點
+	const planBtn = createEl('button', 'btn btn-brand')
+	planBtn.type = 'button'
+	planBtn.dataset.action = 'plan'
+	planBtn.dataset.id = spot.id
+	planBtn.dataset.bsToggle = 'offcanvas'
+	planBtn.dataset.bsTarget = '#dayTripPanel'
+	planBtn.setAttribute('aria-label', `排一日遊，從${spot.name}出發`)
+	planBtn.append(createIcon('bi-map'), ' 排一日遊')
 
-	const route = createEl('a', 'btn btn-outline-brand mt-auto align-self-start')
+	const route = createEl('a', 'btn btn-outline-brand')
 	route.href = getRouteUrl(spot, mode)
 	route.target = '_blank'
 	route.rel = 'noopener'
@@ -99,16 +126,15 @@ function createSpotCard(spot, mode) {
 	body.append(
 		top,
 		createEl('h3', 'h5 card-title fw-bold', spot.name),
-		place,
+		createPlaceEl(spot),
 		createEl('p', 'card-text', spot.description || '官方尚未提供介紹。'),
 	)
 	// 官方公告（例如暫停開放）要讓使用者出發前看到
-	if (spot.notice) {
-		const notice = createEl('p', 'spot-notice small')
-		notice.append(createIcon('bi-exclamation-triangle-fill'), ` 公告：${spot.notice.replace(/^公告：/, '')}`)
-		body.append(notice)
-	}
-	body.append(route)
+	if (spot.notice) body.append(createNoticeEl(spot))
+
+	const actions = createEl('div', 'd-flex flex-wrap gap-2 mt-auto')
+	actions.append(planBtn, route)
+	body.append(actions)
 	card.append(body)
 	col.append(card)
 	return col
@@ -125,4 +151,57 @@ function renderSpots(list, visibleCount, mode) {
 	spotListEl.replaceChildren(...visible.map((spot) => createSpotCard(spot, mode)))
 	spotCountEl.textContent = `共 ${list.length.toLocaleString()} 個景點，目前顯示 ${visible.length.toLocaleString()} 個`
 	loadMoreBtn.classList.toggle('d-none', visible.length === list.length)
+}
+
+// 一日遊的其中一站：第一站是使用者選的，所以沒有更換和刪除按鈕
+function createStopItem(stop, index, stops) {
+	const item = createEl('li', 'day-trip-stop')
+	item.dataset.type = stop.type
+	item.append(
+		createEl('span', 'day-trip-number', String(index + 1)),
+		createTypeEl(stop),
+		createEl('h3', 'h5 fw-bold mb-1', stop.name),
+		createPlaceEl(stop),
+	)
+	if (stop.description) item.append(createEl('p', 'mb-2', stop.description))
+	if (stop.notice) item.append(createNoticeEl(stop))
+
+	if (index > 0) {
+		const actions = createEl('div', 'd-flex gap-2')
+		actions.append(createStopBtn('swap', index, '換一個', stop))
+		// 至少保留 2 站，所以 3 站時才能刪除
+		if (stops.length > 2) actions.append(createStopBtn('remove', index, '刪除', stop))
+		item.append(actions)
+	}
+
+	const next = stops[index + 1]
+	if (next) {
+		const distance = createEl('p', 'day-trip-distance small mb-0')
+		distance.append(createIcon('bi-arrow-down'), ` 到下一站約 ${getDistance(stop, next).toFixed(1)} 公里`)
+		item.append(distance)
+	}
+	return item
+}
+
+function createStopBtn(action, index, text, stop) {
+	const btn = createEl('button', `btn btn-sm ${action === 'swap' ? 'btn-outline-brand' : 'btn-outline-secondary'}`, text)
+	btn.type = 'button'
+	btn.dataset.action = action
+	btn.dataset.index = index
+	btn.setAttribute('aria-label', `${text}：${stop.name}`)
+	return btn
+}
+
+function showDayTripMessage(text) {
+	dayTripStatusEl.replaceChildren(createEl('div', 'alert alert-secondary', text))
+}
+
+// 產生一日遊面板；canAdd 代表附近還有景點可以加
+function renderDayTrip(stops, canAdd) {
+	dayTripListEl.replaceChildren(...stops.map(createStopItem))
+	dayTripStatusEl.replaceChildren()
+	addStopBtn.classList.toggle('d-none', !canAdd)
+
+	if (stops.length === 1) showDayTripMessage(`附近 ${MAX_KM} 公里內沒有合適的景點，請換一個景點當第一站。`)
+	else if (stops.length < MAX_STOPS && !canAdd) showDayTripMessage(`附近合適的景點不多，只排得出 ${stops.length} 站。`)
 }
