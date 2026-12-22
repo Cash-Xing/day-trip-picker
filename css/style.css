@@ -7,9 +7,11 @@
 	--mist: #eaf3f1;
 	--paper: #f8f0df;
 	--nature: #2f7d4f;
-	--oldstreet: #b4472e;
+	--food: #b4472e;
 	--museum: #4a5fa5;
-	--family: #a8480f;
+	--family: #9a5b00;
+	--culture: #8a3b6b;
+	--leisure: #2a6f8f;
 }
 
 html {
@@ -18,7 +20,8 @@ html {
 
 body {
 	color: var(--ink);
-	font-family: 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif;
+	/* 粉圓（Google Fonts）載入前或缺字時，改用後面的字型 */
+	font-family: 'Huninn', 'Noto Sans TC', 'Microsoft JhengHei', 'PingFang TC', system-ui, sans-serif;
 }
 
 /* 避免跳到區塊時，標題被固定導覽列蓋住 */
@@ -34,7 +37,12 @@ section,
 }
 
 .site-nav .navbar-brand {
+	font-size: clamp(1.1rem, 5.2vw, 1.4rem);
 	color: var(--brand);
+}
+
+.site-nav .nav-link {
+	white-space: nowrap;
 }
 
 /* 首屏：手機版插畫放在表單下方，桌面版鋪滿整個區塊 */
@@ -59,10 +67,34 @@ section,
 }
 
 .hero h1 {
+	margin-bottom: 0.75rem;
+	font-size: clamp(3rem, 6.6vw, 5.5rem);
+	white-space: nowrap;
+	font-weight: 700;
+	line-height: 1.15;
 	color: var(--brand);
 }
 
+/* 標題重點字：磚紅色，底下一筆手繪黃色筆刷（用 SVG 畫的） */
+.title-mark {
+	position: relative;
+	z-index: 0;
+	color: var(--food);
+}
+
+/* 預設就看得到；動畫由 js/animation.js 控制 */
+.title-brush {
+	position: absolute;
+	z-index: -1;
+	right: 0;
+	bottom: -0.12em;
+	left: 0;
+	height: 0.34em;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 40' preserveAspectRatio='none'%3E%3Cpath d='M4 24C60 10 130 9 188 13c40 2 78 1 108-3-6 6-10 9-12 13-44 3-92 2-136 4-48 2-96 5-140 10 2-5 1-9-4-13z' fill='%23ffc94a'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+
 .hero .lead {
+	font-size: clamp(1.2rem, 2vw, 1.45rem);
 	font-weight: 400;
 	text-wrap: balance;
 }
@@ -115,6 +147,7 @@ section,
 	--bs-btn-active-color: #fff;
 }
 
+.btn-check:focus-visible + .btn-outline-brand,
 .btn-accent:focus-visible,
 .btn-outline-brand:focus-visible {
 	outline: 3px solid var(--ink);
@@ -131,8 +164,8 @@ section,
 	--type-color: var(--nature);
 }
 
-.spot-card[data-type='oldstreet'] {
-	--type-color: var(--oldstreet);
+.spot-card[data-type='food'] {
+	--type-color: var(--food);
 }
 
 .spot-card[data-type='museum'] {
@@ -141,6 +174,14 @@ section,
 
 .spot-card[data-type='family'] {
 	--type-color: var(--family);
+}
+
+.spot-card[data-type='culture'] {
+	--type-color: var(--culture);
+}
+
+.spot-card[data-type='leisure'] {
+	--type-color: var(--leisure);
 }
 
 .spot-type {
