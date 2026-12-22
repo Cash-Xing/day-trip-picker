@@ -1,9 +1,11 @@
-// 一日遊：計算距離、挑選附近景點、排出順序（只負責計算，不處理畫面）
+// 一日遊：計算距離、挑選附近景點與餐廳、排出順序（只負責計算，不處理畫面）
 const MAX_STOPS = 3 // 一天最多幾站
 const NEAR_KM = 10 // 優先推薦的範圍（公里）
 const MAX_KM = 15 // 附近景點不夠時，最遠找到這裡
 const MIN_GAP_KM = 0.5 // 兩站太近通常是同一個地方，所以至少要相距 500 公尺
 const FAR_ROAD_M = 1000 // 離道路超過 1 公里的景點，要提醒車子開不到
+const RESTAURANT_KM = 3 // 餐廳最遠找到幾公里
+const RESTAURANT_PAGE_SIZE = 3 // 一批列幾家餐廳
 
 // 兩個景點的直線距離（公里）：地球是圓的，所以用 Haversine 公式計算
 function getDistance(a, b) {
@@ -83,4 +85,22 @@ function planDriving(stops, { durations, distances, roadDistances }) {
 		}
 	})
 	return plans.reduce((best, plan) => (plan.totalMinutes < best.totalMinutes ? plan : best))
+}
+
+// 找餐廳用的中心：第 2 站通常接近中午，只有一站時就用第一站
+function getLunchStop(stops) {
+	return stops[1] || stops[0]
+}
+
+// 附近餐廳：有熱門標籤的優先，其次是距離近的
+function getNearbyRestaurants(center, restaurants) {
+	return restaurants
+		.map((restaurant) => ({ ...restaurant, km: getDistance(center, restaurant) }))
+		.filter(({ km }) => km <= RESTAURANT_KM)
+		.sort((a, b) => {
+			const aHot = a.tags.length > 0
+			const bHot = b.tags.length > 0
+			if (aHot !== bHot) return aHot ? -1 : 1
+			return a.km - b.km
+		})
 }

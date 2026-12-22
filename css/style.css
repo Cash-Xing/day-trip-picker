@@ -287,6 +287,60 @@ section,
 	color: inherit;
 }
 
+/* 附近餐廳 */
+.restaurants {
+	border: 1px solid #e2d6bb;
+	border-radius: 0.75rem;
+	background: var(--paper);
+}
+
+.restaurant {
+	--type-color: var(--food); /* 沒有照片時的餐具圖示顏色 */
+	padding: 0.75rem 0;
+	border-bottom: 1px solid #e2d6bb;
+}
+
+.restaurant .spot-photo {
+	flex: none;
+	width: 5rem;
+	height: 5rem;
+	overflow: hidden;
+	border-radius: 0.5rem;
+	font-size: 1.75rem;
+}
+
+/* 店名或介紹很長時要能換行，不會把版面撐開 */
+.restaurant-body {
+	flex: 1;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.restaurant a,
+.restaurant summary {
+	padding: 0.25rem 0;
+	color: var(--brand);
+}
+
+/* 展開後佔滿一整行，連結會移到下一行 */
+.restaurant details[open] {
+	flex-basis: 100%;
+}
+
+/* 熱門標籤 */
+.tag-award {
+	background: var(--accent);
+	color: var(--ink);
+}
+
+.tag-classic {
+	background: #6b4a2b;
+}
+
+.tag-popular {
+	background: var(--food);
+}
+
 /* 我的行程 */
 .trips {
 	background: var(--mist);

@@ -1,7 +1,18 @@
-// 資料：負責用 Axios 讀取景點和車程
+// 資料：負責用 Axios 讀取景點、餐廳和車程
 async function getSpots() {
 	const res = await axios.get('./data/spots.json')
 	return res.data
+}
+
+// 餐廳：打開一日遊面板時才讀取，讀過就記著，不用每次重新下載
+let restaurantCache = null
+
+async function getRestaurants() {
+	if (!restaurantCache) {
+		const res = await axios.get('./data/restaurants.json')
+		restaurantCache = res.data
+	}
+	return restaurantCache
 }
 
 // 查過的車程先記著，同一組景點就不用再問一次伺服器

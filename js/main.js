@@ -6,6 +6,8 @@ const typeSelect = document.querySelector('#typeSelect')
 let spots = []
 let visibleCount = PAGE_SIZE
 let dayTrip = [] // 目前排好的一日遊，dayTrip[0] 是第一站
+let nearbyRestaurants = [] // 中午那一站附近的全部餐廳
+let restaurantStart = 0 // 目前這一批從第幾家開始，0 是第一家
 
 function getTravelMode() {
 	return document.querySelector('[name="travelMode"]:checked').value
@@ -102,8 +104,32 @@ function updateDayTrip(stops) {
 	dayTrip = stops
 	const needDriving = getTravelMode() === 'driving' && stops.length > 1
 	showDayTrip({ isLoading: needDriving })
+	updateRestaurants()
 	if (needDriving) loadDriving(stops)
 }
+
+// 更新附近餐廳：讀取時如果中午那一站換了，舊的結果就不用
+async function updateRestaurants() {
+	const center = getLunchStop(dayTrip)
+	renderRestaurants(center, { isLoading: true })
+	try {
+		const list = getNearbyRestaurants(center, await getRestaurants())
+		if (center !== getLunchStop(dayTrip)) return
+		nearbyRestaurants = list
+		restaurantStart = 0
+		renderRestaurants(center, { list })
+	} catch (err) {
+		console.error(err)
+		if (center === getLunchStop(dayTrip)) renderRestaurants(center, { isFailed: true })
+	}
+}
+
+// 換一批：往後看 3 家，看完最後一批再回到第一批
+nextRestaurantsBtn.addEventListener('click', () => {
+	restaurantStart += RESTAURANT_PAGE_SIZE
+	if (restaurantStart >= nearbyRestaurants.length) restaurantStart = 0
+	renderRestaurants(getLunchStop(dayTrip), { list: nearbyRestaurants, start: restaurantStart })
+})
 
 // 讀取車程，並改成較省時的順序
 async function loadDriving(stops) {
@@ -126,6 +152,7 @@ async function loadDriving(stops) {
 	// 重新產生後按鈕會是新的，所以先記住焦點在哪一站的哪個按鈕，再放回去
 	const { action, index } = dayTripListEl.contains(document.activeElement) ? document.activeElement.dataset : {}
 	showDayTrip(driving)
+	if (getLunchStop(dayTrip) !== getLunchStop(stops)) updateRestaurants() // 順序變了，中午那一站也換了
 	if (!action) return
 	const item = dayTripListEl.children[dayTrip.indexOf(stops[index])]
 	item.querySelector(`[data-action="${action}"]`).focus()
