@@ -189,6 +189,22 @@ section,
 	font-weight: 700;
 }
 
+.spot-badge {
+	background: var(--accent);
+	color: var(--ink);
+}
+
+.spot-notice {
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.5rem;
+	background: #fff3cd;
+	color: #664d03;
+}
+
+.text-brand {
+	color: var(--brand);
+}
+
 /* 我的行程 */
 .trips {
 	background: var(--mist);

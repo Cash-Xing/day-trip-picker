@@ -37,6 +37,28 @@ const CLOSED = /封閉|關閉|暫停開放|歇業/
 const normalize = (s) => s.replace(/台/g, '臺').replace(/\s/g, '')
 const near = (a, b) => Math.hypot(a.lat - b.lat, a.lon - b.lon) < 0.015
 
+// 官方常把公告寫在介紹最前面，例如「■即日起暫停開放」
+const NOTICE = /暫停(開放|營業|參觀)|暫時(休園|封閉|關閉)|暫不開放|(?<!並)未開放|休園整理|閉館進行|封閉(施工|公告|部分)|分期開放|暫緩前往|施工期程|最新資訊以|^公告：/
+const NOTICE_MARKED = /^[■※].*(即日起|公告|暫停|封閉|施工|開工|預約)/
+
+// 把開頭的公告和真正的介紹分開
+function splitNotice(text) {
+	const parts = text
+		.replace(/[\u200b\ufeff]/g, '')
+		.replace(/^\s*(-景點簡介-|●簡介：|【優良有效期間[^】]*】)\s*/, '')
+		.replace(/^\s*\/{3,}/, '')
+		.split(/(?<=。】?)(?!】)|[\r\n]+/)
+		.map((part) => part.trim())
+		.filter(Boolean)
+	let count = 0
+	while (count < parts.length && (NOTICE.test(parts[count]) || NOTICE_MARKED.test(parts[count]))) count++
+	const notice = parts.slice(0, count).join(' ').replace(/[■※]\s*/g, '')
+	return {
+		notice: notice.length > 60 ? notice.slice(0, 58) + '…' : notice,
+		intro: parts.slice(count).join(''),
+	}
+}
+
 // 取前一兩句當介紹；官方只寫「無」或重複名稱時留空
 function shorten(text, name) {
 	const clean = text.replace(/\s+/g, ' ').replace(/^(\s*【[^】]*】)+/, '').trim()
@@ -62,6 +84,7 @@ for (const item of source) {
 	if (item.ServiceStatus !== 1 || CLOSED.test(item.AttractionName)) { skipped.closed++; continue }
 
 	const name = item.AttractionName.replace(/^.{2}：/, '').replace(/_/g, '－').trim()
+	const { notice, intro } = splitNotice(item.Description)
 	const spot = {
 		id: item.AttractionID.replace('Attraction_', ''),
 		name,
@@ -71,7 +94,8 @@ for (const item of source) {
 		type: '',
 		indoor: false,
 		featured: FEATURED.includes(item.AttractionName),
-		description: shorten(item.Description, name),
+		description: shorten(intro, name),
+		notice,
 		lat: Number(item.PositionLat.toFixed(5)),
 		lon: Number(item.PositionLon.toFixed(5)),
 	}
