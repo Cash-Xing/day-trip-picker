@@ -16,9 +16,9 @@ function getDistance(a, b) {
 	return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
 
-// 能不能和目前的行程搭配：不用搭船（noTrip）、沒有公告、有介紹，而且和每一站的類型不同、距離不會太近
+// 能不能和目前的行程搭配：不用搭船（noTrip）、不是墓園類（noPick）、沒有公告、有介紹，而且和每一站的類型不同、距離不會太近
 function canJoin(spot, stops) {
-	if (spot.noTrip || spot.notice || !spot.description) return false
+	if (spot.noTrip || spot.noPick || spot.notice || !spot.description) return false
 	return stops.every((stop) => stop.type !== spot.type && getDistance(stop, spot) >= MIN_GAP_KM)
 }
 
@@ -69,7 +69,7 @@ function planDayTrip(first, allSpots) {
 	return stops
 }
 
-// 可以抽籤的景點：排除要搭船、有公告、沒介紹的，並避開天氣不建議的；全部都不建議時才放進來
+// 可以抽籤的景點：排除要搭船、墓園類、有公告、沒介紹的，並避開天氣不建議的；全部都不建議時才放進來
 function getDrawPool(list) {
 	const pool = list.filter((spot) => canJoin(spot, []))
 	const suitable = pool.filter((spot) => !isBadWeather(spot))

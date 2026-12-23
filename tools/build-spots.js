@@ -77,6 +77,9 @@ const NO_TRIP = {
 	'拉魯島/看見拉魯平台': '官方座標標在拉魯島上，無法安排路線',
 }
 
+// 墓園類景點：抽籤和附近推薦都不主動選，但列表照常顯示，使用者仍可自己排
+const NO_PICK = ['馬偕墓園', '筠園-鄧麗君墓園', '大溪陵寢', '慈湖陵寢（前慈湖）', '義塚大墓公', '新北市軍人忠靈祠(武器公園)']
+
 // 官方放錯照片的景點（檔名寫的是別的景點），不採用照片
 const WRONG_PHOTOS = ['楓香巨木群公園', '仙洞坪棋盤石', '桃米生態村', '泰雅渡假村', '九份二山地震紀念園區', '鹿谷鄉農會茶葉文化館']
 
@@ -133,6 +136,7 @@ for (const item of source) {
 		image: getPhoto(item),
 	}
 	if (NO_TRIP[name]) spot.noTrip = NO_TRIP[name]
+	if (NO_PICK.includes(name)) spot.noPick = true
 	const same = byName.get(normalize(name)) || []
 	if (same.some((s) => near(s, spot))) { skipped.duplicate++; continue }
 	byName.set(normalize(name), [...same, spot])
