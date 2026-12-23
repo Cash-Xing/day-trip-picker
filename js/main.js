@@ -3,7 +3,10 @@ const PAGE_SIZE = 12
 const keywordInput = document.querySelector('#keywordInput')
 const regionSelect = document.querySelector('#regionSelect')
 const typeSelect = document.querySelector('#typeSelect')
+const tripDateInput = document.querySelector('#tripDate')
 let spots = []
+let forecast = null // 各鄉鎮市區 7 天的天氣，還沒讀到或讀取失敗時是 null
+let isWeatherLoading = false
 let visibleCount = PAGE_SIZE
 let dayTrip = [] // 目前排好的一日遊，dayTrip[0] 是第一站
 let nearbyRestaurants = [] // 中午那一站附近的全部餐廳
@@ -34,7 +37,7 @@ function getFilteredSpots() {
 }
 
 function updateSpots() {
-	renderSpots(getFilteredSpots(), visibleCount, getTravelMode())
+	renderSpots(sortByWeather(getFilteredSpots()), visibleCount, getTravelMode())
 }
 
 // 條件改變時，從前 12 個重新顯示；資料還沒讀到時先不動作
@@ -52,8 +55,64 @@ async function init() {
 	} catch (err) {
 		console.error(err)
 		showError()
+		return
 	}
+	loadWeather() // 景點先顯示，天氣讀到再補上，天氣失敗也不影響列表
 }
+
+// 日期欄位：預設今天，只能選有天氣預報的 7 天
+function initTripDate() {
+	tripDateInput.min = getDateText(0)
+	tripDateInput.max = getDateText(FORECAST_DAYS - 1)
+	tripDateInput.value = tripDateInput.min
+}
+
+// 把 2026-12-23 變成 12/23
+function formatDate(date) {
+	const [, month, day] = date.split('-').map(Number)
+	return `${month}/${day}`
+}
+
+// 依選擇的日期更新每個景點的天氣，並重新排序
+function updateWeather() {
+	const date = tripDateInput.value
+	setSpotsWeather(spots, forecast, date)
+	if (!forecast) {
+		showWeatherStatus('天氣暫時無法取得，景點先照原本的順序顯示，其他功能仍可使用。換個日期會再試一次。', true)
+	} else if (!forecast.dates.includes(date)) {
+		showWeatherStatus(`請選 ${formatDate(tripDateInput.min)} 到 ${formatDate(tripDateInput.max)} 之間的日期，才有天氣預報。`, true)
+	} else {
+		showWeatherStatus(`依 ${formatDate(date)} 的天氣推薦，適合的排在前面。天氣是各鄉鎮市區的預報，山區可能不同。`)
+	}
+	updateSpots()
+}
+
+// 讀取天氣：成功或失敗都會更新列表
+async function loadWeather() {
+	if (isWeatherLoading) return // 正在讀取時換日期，讀完就會用新的日期
+	isWeatherLoading = true
+	showWeatherStatus('天氣讀取中…')
+	try {
+		forecast = await getForecast(spots)
+	} catch (err) {
+		console.error(err)
+	}
+	isWeatherLoading = false
+	updateWeather()
+	// 天氣比較晚讀到，而且一日遊已經排好時，也補上天氣
+	if (forecast && dayTrip.length > 0) updateDayTrip(dayTrip)
+}
+
+// 換日期：從前 12 個重新顯示；之前讀取失敗的話，再試一次
+tripDateInput.addEventListener('change', () => {
+	if (spots.length === 0) return
+	visibleCount = PAGE_SIZE
+	if (forecast) updateWeather()
+	else loadWeather()
+})
+
+// 在日期欄位按 Enter 時，不要送出表單讓頁面重新載入
+document.querySelector('#planForm').addEventListener('submit', (e) => e.preventDefault())
 
 // 關鍵字：注音還在選字時先不搜尋，選完字（compositionend）才搜尋
 keywordInput.addEventListener('input', (e) => {
@@ -203,4 +262,5 @@ spotStatusEl.addEventListener('click', (e) => {
 	if (e.target.closest('[data-action="retry"]')) init()
 })
 
+initTripDate()
 init()

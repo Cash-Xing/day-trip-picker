@@ -227,6 +227,22 @@ section,
 	color: var(--ink);
 }
 
+/* 天氣推薦等級 */
+.weather-good,
+.weather-rainy {
+	background: var(--nature);
+}
+
+.weather-ok,
+.weather-umbrella {
+	background: var(--mist);
+	color: var(--ink);
+}
+
+.weather-bad {
+	background: var(--food);
+}
+
 .spot-notice {
 	padding: 0.5rem 0.75rem;
 	border-radius: 0.5rem;

@@ -2,6 +2,7 @@
 const spotStatusEl = document.querySelector('#spotStatus')
 const spotCountEl = document.querySelector('#spotCount')
 const spotListEl = document.querySelector('#spotList')
+const weatherStatusEl = document.querySelector('#weatherStatus')
 const loadMoreBtn = document.querySelector('#loadMoreBtn')
 const dayTripListEl = document.querySelector('#dayTripList')
 const dayTripStatusEl = document.querySelector('#dayTripStatus')
@@ -26,6 +27,15 @@ const SPOT_TYPES = {
 	family: { label: '樂園農場', icon: 'bi-balloon-fill' },
 	culture: { label: '古蹟廟宇', icon: 'bi-building' },
 	leisure: { label: '公園休閒', icon: 'bi-flower1' },
+}
+
+// 天氣推薦等級：圖示加文字，不只靠顏色分辨（顏色寫在 style.css）
+const WEATHER_LEVELS = {
+	good: { label: '推薦', icon: 'bi-hand-thumbs-up-fill' },
+	rainy: { label: '推薦，適合雨天', icon: 'bi-house-door-fill' },
+	ok: { label: '可前往', icon: 'bi-check-lg' },
+	umbrella: { label: '可前往，記得帶傘', icon: 'bi-umbrella-fill' },
+	bad: { label: '不建議', icon: 'bi-cloud-rain-heavy-fill' },
 }
 
 // 餐廳的熱門標籤：各用不同的圖示和顏色（顏色寫在 style.css）
@@ -126,7 +136,7 @@ function formatDuration(minutes) {
 	return minutes % 60 === 0 ? `${hours} 小時` : `${hours} 小時 ${minutes % 60} 分鐘`
 }
 
-// 以下四個小工具，景點卡片和一日遊面板共用
+// 以下五個小工具，景點卡片和一日遊面板共用
 // 照片（餐廳也會用到）：底層先放圖示，照片讀到了就蓋住它；讀不到就移除照片，留下圖示
 function createPhotoEl({ name, image }, icon) {
 	const photo = createEl('div', 'spot-photo')
@@ -153,6 +163,26 @@ function createPlaceEl(spot) {
 	const place = createEl('p', 'text-body-secondary small mb-2')
 	place.append(createIcon('bi-geo-alt'), ` ${spot.city}${spot.town}${spot.indoor ? '・室內' : ''}`)
 	return place
+}
+
+// 天氣：推薦等級、降雨機率和最高溫；還沒讀到天氣時不顯示
+function createWeatherEl({ weather }) {
+	if (!weather) return ''
+	const weatherEl = createEl('p', 'small mb-2')
+	if (weather.level) {
+		const { label, icon } = WEATHER_LEVELS[weather.level]
+		const badge = createEl('span', `badge fw-normal weather-${weather.level}`)
+		badge.append(createIcon(icon), ` ${label}`)
+		weatherEl.append(badge, ' ')
+	}
+	weatherEl.append(`降雨機率 ${weather.rain}%・最高 ${Math.round(weather.temp)}°C`)
+	return weatherEl
+}
+
+// 天氣的說明或失敗提示，顯示在景點列表上方
+function showWeatherStatus(text, isWarning = false) {
+	weatherStatusEl.className = isWarning ? 'alert alert-warning' : 'text-body-secondary mb-1'
+	weatherStatusEl.textContent = text
 }
 
 function createNoticeEl(spot) {
@@ -187,6 +217,7 @@ function createSpotCard(spot, mode) {
 		top,
 		createEl('h3', 'h5 card-title fw-bold', spot.name),
 		createPlaceEl(spot),
+		createWeatherEl(spot),
 		createEl('p', 'card-text', spot.description || '官方尚未提供介紹。'),
 	)
 	// 官方公告（例如暫停開放）要讓使用者出發前看到
@@ -245,6 +276,7 @@ function createStopItem(stop, index, stops, { mode, legs, isLoading }) {
 		createTypeEl(stop),
 		createEl('h3', 'h5 fw-bold mb-1', stop.name),
 		createPlaceEl(stop),
+		createWeatherEl(stop),
 		createPhotoEl(stop, SPOT_TYPES[stop.type].icon),
 	)
 	if (stop.description) item.append(createEl('p', 'mb-2', stop.description))
