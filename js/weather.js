@@ -38,3 +38,8 @@ function sortByWeather(spots) {
 	const getOrder = (spot) => LEVEL_ORDER[spot.weather?.level] ?? 1
 	return [...spots].sort((a, b) => getOrder(a) - getOrder(b))
 }
+
+// 天氣不建議前往；還沒讀到天氣時當作可以去
+function isBadWeather(spot) {
+	return spot.weather?.level === 'bad'
+}

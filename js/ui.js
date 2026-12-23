@@ -323,6 +323,7 @@ function renderDayTrip(stops, { canAdd, mode, legs, totalMinutes, farStops = [],
 	const messages = farStops.map((stop) => `${stop.name}離道路超過 1 公里，車程只算到最近的道路，之後要步行。`)
 	if (stops.length === 1) messages.push(`附近 ${MAX_KM} 公里內沒有合適的景點，請換一個景點當第一站。`)
 	else if (stops.length < MAX_STOPS && !canAdd) messages.push(`附近合適的景點不多，只排得出 ${stops.length} 站。`)
+	if (stops.some(isBadWeather)) messages.push('這天有些景點很可能下雨。標示「不建議」的，建議換成其他景點，或改選其他日期。')
 	if (isFailed) messages.push('車程暫時讀不到，先顯示直線距離。行程和 Google 地圖路線仍可使用。')
 	showDayTripMessages(messages)
 

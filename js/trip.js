@@ -29,7 +29,10 @@ function getCandidates(stops, allSpots) {
 		.map((spot) => ({ spot, km: Math.max(...stops.map((stop) => getDistance(stop, spot))) }))
 		.filter(({ spot, km }) => km <= MAX_KM && canJoin(spot, stops))
 		.sort((a, b) => {
-			// 依序比較：10 公里內優先 → 精選優先 → 距離近的優先
+			// 依序比較：避開天氣不建議的 → 10 公里內優先 → 精選優先 → 距離近的優先
+			const aBad = isBadWeather(a.spot)
+			const bBad = isBadWeather(b.spot)
+			if (aBad !== bBad) return aBad ? 1 : -1
 			const aFar = a.km > NEAR_KM
 			const bFar = b.km > NEAR_KM
 			if (aFar !== bFar) return aFar ? 1 : -1
