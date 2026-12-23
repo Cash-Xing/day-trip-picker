@@ -368,6 +368,29 @@ section,
 	border-radius: 0.5rem;
 }
 
+.trip-card {
+	border-color: #d5e2df;
+}
+
+/* 地點或店名很長時要能換行 */
+.trip-card li {
+	overflow-wrap: anywhere;
+}
+
+.trip-card .form-check-input:checked {
+	border-color: var(--brand);
+	background-color: var(--brand);
+}
+
+/* 去過的行程：左側加一條綠線，並有文字標籤 */
+.trip-card.is-visited {
+	border-left: 0.35rem solid var(--nature);
+}
+
+.trip-visited {
+	background: var(--nature);
+}
+
 /* 頁尾 */
 .site-footer {
 	background: var(--brand-dark);

@@ -1,4 +1,4 @@
-// 資料：負責用 Axios 讀取景點、餐廳、車程和天氣
+// 資料：負責用 Axios 讀取景點、餐廳、車程和天氣，並用 localStorage 儲存行程
 async function getSpots() {
 	const res = await axios.get('./data/spots.json')
 	return res.data
@@ -90,4 +90,21 @@ async function getForecast(spots) {
 		console.warn('天氣無法暫存，下次會重新查詢', err) // 不影響這次使用
 	}
 	return forecast
+}
+
+const TRIPS_KEY = 'trips' // 我的行程存在 localStorage 的名稱
+
+// 我的行程：每次都重新讀取，同時開兩個分頁時才不會互相蓋掉；內容壞掉時當作沒有行程
+function getTrips() {
+	try {
+		const trips = JSON.parse(localStorage.getItem(TRIPS_KEY))
+		return trips.filter((trip) => Array.isArray(trip?.stops) && trip.stops.length > 0) // 略過格式不對的
+	} catch {
+		return []
+	}
+}
+
+// 存不進去時（例如空間已滿）會丟出錯誤，由 main.js 顯示提示
+function saveTrips(trips) {
+	localStorage.setItem(TRIPS_KEY, JSON.stringify(trips))
 }

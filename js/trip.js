@@ -114,3 +114,21 @@ function getNearbyRestaurants(center, restaurants) {
 			return a.km - b.km
 		})
 }
+
+// 把排好的一日遊變成要存檔的行程；景點只留下畫面和路線會用到的欄位
+function createTrip(stops, date, mode) {
+	return {
+		id: String(Date.now()),
+		date,
+		mode,
+		stops: stops.map(({ id, name, city, town, type, lat, lon }) => ({ id, name, city, town, type, lat, lon })),
+		note: '',
+		visited: false,
+	}
+}
+
+// 是不是同一組景點：順序不同也算同一組
+function isSameTrip(stopsA, stopsB) {
+	const getKey = (stops) => stops.map((stop) => stop.id).sort().join()
+	return getKey(stopsA) === getKey(stopsB)
+}

@@ -18,6 +18,10 @@ const nextRestaurantsBtn = document.querySelector('#nextRestaurantsBtn')
 const moreRestaurantsEl = document.querySelector('#moreRestaurants')
 const restaurantNoteEl = document.querySelector('#restaurantNote')
 
+const saveTripStatusEl = document.querySelector('#saveTripStatus')
+const tripStatusEl = document.querySelector('#tripStatus')
+const tripListEl = document.querySelector('#tripList')
+
 const MODE_NAMES = { transit: '大眾運輸', driving: '開車' }
 
 // 類型代號對應的中文名稱與圖示
@@ -399,4 +403,104 @@ function renderRestaurants(center, { list = [], start = 0, isLoading, isFailed }
 	nextRestaurantsBtn.classList.toggle('d-none', !canChange)
 	restaurantNoteEl.classList.toggle('d-none', list.length === 0) // 沒有餐廳時，不用說明標籤
 	moreRestaurantsEl.href = getMapSearchUrl(`${center.city}${center.town} ${center.name} 附近餐廳`)
+}
+
+// 行程日期，例如 2026/12/25（週五）
+function formatTripDate(date) {
+	if (!date) return '日期未定'
+	return new Date(`${date}T00:00:00`).toLocaleDateString('zh-TW', { year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' })
+}
+
+// 行程裡的其中一站：大眾運輸每一段各給一個連結，開車則是整天一個連結（在 createTripCard）
+function createTripStopEl(stop, index, { stops, mode }) {
+	const item = createEl('li', 'mb-1')
+	item.append(createEl('strong', '', stop.name), createEl('span', 'text-body-secondary small', ` ${stop.city}${stop.town} `))
+	if (mode === 'transit') {
+		const previous = stops[index - 1]
+		const label = `${previous ? `從${previous.name}` : ''}到${stop.name}的大眾運輸路線`
+		item.append(createRouteLink('small text-nowrap text-brand', '怎麼搭車', mode, getRouteUrl([stop], mode, previous), label))
+	}
+	return item
+}
+
+// 備註：輸入時由 main.js 自動儲存
+function createNoteEl(trip) {
+	const box = createEl('div', 'mb-3')
+	const label = createEl('label', 'form-label small', '備註（自動儲存）')
+	const input = createEl('textarea', 'form-control')
+	input.id = `note-${trip.id}`
+	input.rows = 2
+	input.maxLength = 200
+	input.placeholder = '例如：集合時間、要帶的東西'
+	input.value = trip.note
+	input.dataset.action = 'note'
+	label.htmlFor = input.id
+	box.append(label, input)
+	return box
+}
+
+function createVisitedEl(trip) {
+	const box = createEl('div', 'form-check form-switch mb-0')
+	const input = createEl('input', 'form-check-input')
+	const label = createEl('label', 'form-check-label', '去過了')
+	input.type = 'checkbox'
+	input.role = 'switch'
+	input.id = `visited-${trip.id}`
+	input.checked = trip.visited
+	input.dataset.action = 'visited'
+	label.htmlFor = input.id
+	box.append(input, label)
+	return box
+}
+
+function createTripCard(trip) {
+	const col = createEl('div', 'col-lg-6')
+	const card = createEl('article', `card trip-card h-100${trip.visited ? ' is-visited' : ''}`)
+	card.dataset.id = trip.id // main.js 用來知道要改哪一筆行程
+	const body = createEl('div', 'card-body d-flex flex-column')
+
+	const top = createEl('div', 'd-flex justify-content-between align-items-start gap-2')
+	top.append(createEl('h3', 'h5 fw-bold mb-1', formatTripDate(trip.date)))
+	if (trip.visited) {
+		const badge = createEl('span', 'badge trip-visited')
+		badge.append(createIcon('bi-check-lg'), ' 去過了')
+		top.append(badge)
+	}
+
+	const stops = createEl('ol', 'ps-4')
+	stops.append(...trip.stops.map((stop, i) => createTripStopEl(stop, i, trip)))
+	body.append(top, createEl('p', 'small text-body-secondary mb-2', `交通方式：${MODE_NAMES[trip.mode]}`), stops)
+	if (trip.mode === 'driving') {
+		body.append(createRouteLink('btn btn-sm btn-outline-brand align-self-start mb-3', '看整天路線', trip.mode, getRouteUrl(trip.stops, trip.mode), `${formatTripDate(trip.date)}的整天開車路線`))
+	}
+
+	const deleteBtn = createEl('button', 'btn btn-sm btn-outline-danger', '刪除')
+	deleteBtn.type = 'button'
+	deleteBtn.dataset.action = 'delete'
+	deleteBtn.setAttribute('aria-label', `刪除 ${formatTripDate(trip.date)} 的行程`)
+	const actions = createEl('div', 'd-flex justify-content-between align-items-center mt-auto')
+	actions.append(createVisitedEl(trip), deleteBtn)
+	body.append(createNoteEl(trip), actions)
+	card.append(body)
+	col.append(card)
+	return col
+}
+
+// 我的行程：依日期由近到遠，日期未定的放最後
+function renderTrips(trips) {
+	if (trips.length === 0) {
+		const empty = createEl('div', 'col-12')
+		empty.append(createEl('p', 'trip-empty p-4 mb-0', '還沒有行程。排好一日遊後，按「加入行程」就會放在這裡。'))
+		tripListEl.replaceChildren(empty)
+		return
+	}
+	const getDate = (trip) => trip.date || '9999'
+	const sorted = [...trips].sort((a, b) => getDate(a).localeCompare(getDate(b)))
+	tripListEl.replaceChildren(...sorted.map(createTripCard))
+}
+
+// 「我的行程」和「加入行程」的提示共用；沒有文字時隱藏
+function showNotice(el, text, type = 'success') {
+	el.className = text ? `alert alert-${type} mt-3` : ''
+	el.textContent = text
 }

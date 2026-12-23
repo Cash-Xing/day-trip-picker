@@ -107,10 +107,10 @@
 			<!-- 我的行程 -->
 			<section class="trips py-5" id="trips" aria-labelledby="tripsTitle">
 				<div class="container">
-					<h2 class="fw-bold mb-4" id="tripsTitle">我的行程</h2>
-					<div id="tripList">
-						<p class="trip-empty p-4 mb-0">還沒有行程。看到喜歡的景點，按「加入行程」就會放在這裡。</p>
-					</div>
+					<h2 class="fw-bold mb-4" id="tripsTitle" tabindex="-1">我的行程</h2>
+					<!-- 以下內容由 js/ui.js 產生 -->
+					<div id="tripStatus" role="status"></div>
+					<div class="row g-4" id="tripList"></div>
 				</div>
 			</section>
 		</main>
@@ -127,6 +127,8 @@
 				<ol class="list-unstyled mb-0" id="dayTripList"></ol>
 				<div id="dayTripStatus" aria-live="polite"></div>
 				<button class="btn btn-outline-brand w-100 d-none" type="button" id="addStopBtn"><i class="bi bi-plus-lg" aria-hidden="true"></i> 加一站</button>
+				<button class="btn btn-brand w-100 mt-3" type="button" id="saveTripBtn"><i class="bi bi-bookmark-plus" aria-hidden="true"></i> 加入行程</button>
+				<div id="saveTripStatus" role="status"></div>
 				<a class="btn btn-accent w-100 mt-3 d-none" id="dayTripRoute" target="_blank" rel="noopener"><i class="bi bi-car-front" aria-hidden="true"></i> 在 Google 地圖看整天路線</a>
 				<p class="small text-body-secondary mt-4 mb-0" id="dayTripNote"></p>
 				<section class="restaurants p-3 mt-4" aria-labelledby="restaurantsTitle">
@@ -139,6 +141,26 @@
 					<a class="btn btn-sm btn-outline-brand mt-3" id="moreRestaurants" target="_blank" rel="noopener"><i class="bi bi-search" aria-hidden="true"></i> 在 Google 地圖找附近餐廳</a>
 					<p class="small text-body-secondary mt-3 mb-0 d-none" id="restaurantNote">類型和標籤是依店名與官方介紹判斷的，不是評分，得獎也可能是幾年前的紀錄。出發前請先確認營業時間。</p>
 				</section>
+			</div>
+		</div>
+
+		<!-- 刪除行程前的確認視窗 -->
+		<div class="modal fade" tabindex="-1" id="deleteTripModal" aria-labelledby="deleteTripTitle" aria-hidden="true">
+			<div class="modal-dialog modal-dialog-centered">
+				<div class="modal-content">
+					<div class="modal-header">
+						<h2 class="modal-title h5 fw-bold" id="deleteTripTitle">要刪除這個行程嗎？</h2>
+						<button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="關閉"></button>
+					</div>
+					<div class="modal-body">
+						<p class="mb-1" id="deleteTripText"></p>
+						<p class="mb-0">備註也會一起刪除，刪除後無法復原。</p>
+					</div>
+					<div class="modal-footer">
+						<button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">取消</button>
+						<button class="btn btn-danger" type="button" id="confirmDeleteBtn">刪除</button>
+					</div>
+				</div>
 			</div>
 		</div>
 
