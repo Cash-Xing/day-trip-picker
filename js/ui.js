@@ -2,6 +2,7 @@
 const spotStatusEl = document.querySelector('#spotStatus')
 const spotCountEl = document.querySelector('#spotCount')
 const spotListEl = document.querySelector('#spotList')
+const drawStatusEl = document.querySelector('#drawStatus')
 const weatherStatusEl = document.querySelector('#weatherStatus')
 const loadMoreBtn = document.querySelector('#loadMoreBtn')
 const dayTripListEl = document.querySelector('#dayTripList')

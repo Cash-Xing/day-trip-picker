@@ -69,6 +69,13 @@ function planDayTrip(first, allSpots) {
 	return stops
 }
 
+// 可以抽籤的景點：排除要搭船、有公告、沒介紹的，並避開天氣不建議的；全部都不建議時才放進來
+function getDrawPool(list) {
+	const pool = list.filter((spot) => canJoin(spot, []))
+	const suitable = pool.filter((spot) => !isBadWeather(spot))
+	return suitable.length > 0 ? suitable : pool
+}
+
 // 開車的走法：第一站固定，比較「1→2→3」和「1→3→2」，選總時間較短的
 function planDriving(stops, { durations, distances, roadDistances }) {
 	const orders = stops.length === 3 ? [[0, 1, 2], [0, 2, 1]] : [[0, 1]]

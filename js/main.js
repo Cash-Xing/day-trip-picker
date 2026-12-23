@@ -4,11 +4,14 @@ const keywordInput = document.querySelector('#keywordInput')
 const regionSelect = document.querySelector('#regionSelect')
 const typeSelect = document.querySelector('#typeSelect')
 const tripDateInput = document.querySelector('#tripDate')
+const drawBtn = document.querySelector('#drawBtn')
+const dayTripPanelEl = document.querySelector('#dayTripPanel')
 let spots = []
 let forecast = null // 各鄉鎮市區 7 天的天氣，還沒讀到或讀取失敗時是 null
 let isWeatherLoading = false
 let visibleCount = PAGE_SIZE
 let dayTrip = [] // 目前排好的一日遊，dayTrip[0] 是第一站
+let isDrawn = false // 這次的一日遊是不是抽籤抽到的
 let nearbyRestaurants = [] // 中午那一站附近的全部餐廳
 let restaurantStart = 0 // 目前這一批從第幾家開始，0 是第一家
 
@@ -228,13 +231,40 @@ function showNewStop(stops) {
 	dayTripListEl.children[newIndex].querySelector('button').focus()
 }
 
+// 從第一站開始排好一天，並把面板捲回最上面
+function startDayTrip(first) {
+	updateDayTrip(planDayTrip(first, spots))
+	document.querySelector('#dayTripBody').scrollTop = 0
+}
+
+// 幫我決定：從目前的篩選結果隨機抽出第一站，排好後打開面板
+drawBtn.addEventListener('click', () => {
+	if (spots.length === 0) {
+		drawStatusEl.textContent = '景點資料還沒讀到，請稍後再試。'
+		return
+	}
+	const pool = getDrawPool(getFilteredSpots())
+	if (pool.length === 0) {
+		drawStatusEl.textContent = '目前的條件抽不到景點，請換個地區，或按下方的「清除條件」再試一次。'
+		return
+	}
+	// 還有其他選擇時，不要連續抽到同一個
+	const others = pool.filter((spot) => spot !== dayTrip[0])
+	const choices = others.length > 0 ? others : pool
+	const first = choices[Math.floor(Math.random() * choices.length)]
+
+	drawStatusEl.textContent = `從 ${pool.length.toLocaleString()} 個景點中抽到「${first.name}」，不喜歡可以再抽一次。`
+	isDrawn = true
+	startDayTrip(first)
+	bootstrap.Offcanvas.getOrCreateInstance(dayTripPanelEl).show()
+})
+
 // 排一日遊：卡片是動態產生的，所以監聽外層（事件委派）
 spotListEl.addEventListener('click', (e) => {
 	const btn = e.target.closest('[data-action="plan"]')
 	if (!btn) return
-	const first = spots.find((spot) => spot.id === btn.dataset.id)
-	updateDayTrip(planDayTrip(first, spots))
-	document.querySelector('#dayTripBody').scrollTop = 0
+	isDrawn = false
+	startDayTrip(spots.find((spot) => spot.id === btn.dataset.id))
 })
 
 // 面板裡的「換一個」和「刪除」
@@ -252,8 +282,12 @@ dayTripListEl.addEventListener('click', (e) => {
 
 addStopBtn.addEventListener('click', () => showNewStop(addStop(dayTrip, spots)))
 
-// 關閉面板後，把焦點放回原本那張卡片（切換交通方式時卡片會重新產生，Bootstrap 找不到舊按鈕）
-document.querySelector('#dayTripPanel').addEventListener('hidden.bs.offcanvas', () => {
+// 關閉面板後，把焦點放回「幫我決定」或原本那張卡片（切換交通方式時卡片會重新產生，Bootstrap 找不到舊按鈕）
+dayTripPanelEl.addEventListener('hidden.bs.offcanvas', () => {
+	if (isDrawn) {
+		drawBtn.focus({ preventScroll: true })
+		return
+	}
 	spotListEl.querySelector(`[data-action="plan"][data-id="${dayTrip[0].id}"]`)?.focus({ preventScroll: true })
 })
 
