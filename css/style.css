@@ -136,6 +136,16 @@ section,
 	font-weight: 700;
 }
 
+/* 抽籤動畫會在按鈕裡輪流顯示景點名稱，太長就用 … 省略，按鈕大小才不會變 */
+#drawText {
+	display: inline-block;
+	max-width: calc(100% - 2.5rem);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	vertical-align: bottom;
+}
+
 .btn-brand {
 	--bs-btn-bg: var(--brand);
 	--bs-btn-border-color: var(--brand);

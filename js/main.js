@@ -1,6 +1,7 @@
 // 入口：負責開頁流程與按鈕事件（最後載入）
 const PAGE_SIZE = 12
 const FEATURED_SIZE = 12 // 精選輪播最多放幾個景點
+const DRAW_NAMES = 12 // 抽籤動畫會先閃過幾個景點名稱
 const keywordInput = document.querySelector('#keywordInput')
 const regionSelect = document.querySelector('#regionSelect')
 const typeSelect = document.querySelector('#typeSelect')
@@ -14,6 +15,7 @@ let forecast = null // 各鄉鎮市區 7 天的天氣，還沒讀到或讀取失
 let isWeatherLoading = false
 let visibleCount = PAGE_SIZE
 let dayTrip = [] // 目前排好的一日遊，dayTrip[0] 是第一站
+let isDrawing = false // 抽籤動畫播放中
 let planSource = drawBtn // 從哪裡打開一日遊面板：抽籤按鈕、景點列表或精選輪播
 let nearbyRestaurants = [] // 中午那一站附近的全部餐廳
 let restaurantStart = 0 // 目前這一批從第幾家開始，0 是第一家
@@ -263,8 +265,13 @@ function startDayTrip(first) {
 	document.querySelector('#dayTripBody').scrollTop = 0
 }
 
-// 幫我決定：從目前的篩選結果隨機抽出第一站，排好後打開面板
+function pickRandom(list) {
+	return list[Math.floor(Math.random() * list.length)]
+}
+
+// 幫我決定：從目前的篩選結果隨機抽出第一站，播完動畫後排好並打開面板
 drawBtn.addEventListener('click', () => {
+	if (isDrawing) return // 動畫還沒播完時，連按不會重複抽
 	if (spots.length === 0) {
 		drawStatusEl.textContent = '景點資料還沒讀到，請稍後再試。'
 		return
@@ -277,12 +284,23 @@ drawBtn.addEventListener('click', () => {
 	// 還有其他選擇時，不要連續抽到同一個
 	const others = pool.filter((spot) => spot !== dayTrip[0])
 	const choices = others.length > 0 ? others : pool
-	const first = choices[Math.floor(Math.random() * choices.length)]
+	const first = pickRandom(choices)
+	const names = Array.from({ length: DRAW_NAMES }, () => pickRandom(choices).name)
 
-	drawStatusEl.textContent = `從 ${pool.length.toLocaleString()} 個景點中抽到「${first.name}」，不喜歡可以再抽一次。`
-	planSource = drawBtn
-	startDayTrip(first)
-	bootstrap.Offcanvas.getOrCreateInstance(dayTripPanelEl).show()
+	isDrawing = true
+	drawStatusEl.textContent = '抽籤中…'
+	playDraw([...names, first.name], () => {
+		isDrawing = false
+		// 動畫播放時，使用者自己打開了別的一日遊，就不要蓋掉
+		if (dayTripPanelEl.matches('.show, .showing')) {
+			drawStatusEl.textContent = '你已經選了其他景點，這次抽籤先取消。'
+			return
+		}
+		drawStatusEl.textContent = `從 ${pool.length.toLocaleString()} 個景點中抽到「${first.name}」，不喜歡可以再抽一次。`
+		planSource = drawBtn
+		startDayTrip(first)
+		bootstrap.Offcanvas.getOrCreateInstance(dayTripPanelEl).show()
+	})
 })
 
 // 排一日遊：卡片是動態產生的，所以監聽外層（事件委派），景點列表和精選輪播共用
