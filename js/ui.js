@@ -205,7 +205,7 @@ function createPlanBtn(spot, className) {
 	planBtn.dataset.id = spot.id
 	planBtn.dataset.bsToggle = 'offcanvas'
 	planBtn.dataset.bsTarget = '#dayTripPanel'
-	planBtn.setAttribute('aria-label', `排一日遊，從${spot.name}出發`)
+	planBtn.setAttribute('aria-label', `排一日遊：${spot.name}`)
 	planBtn.append(createIcon('bi-map'), ' 排一日遊')
 	return planBtn
 }
@@ -276,8 +276,8 @@ function createLegEl(stop, next, leg, mode, isLoading) {
 	return legEl
 }
 
-// 一日遊的其中一站：第一站是使用者選的，所以沒有更換和刪除按鈕
-function createStopItem(stop, index, stops, { mode, legs, isLoading }) {
+// 一日遊的其中一站：chosen 是使用者選的景點，所以沒有更換和刪除按鈕
+function createStopItem(stop, index, stops, { chosen, mode, legs, isLoading }) {
 	const item = createEl('li', 'day-trip-stop')
 	item.dataset.type = stop.type
 	item.append(
@@ -290,15 +290,21 @@ function createStopItem(stop, index, stops, { mode, legs, isLoading }) {
 	)
 	if (stop.description) item.append(createEl('p', 'mb-2', stop.description))
 	if (stop.notice) item.append(createNoticeEl(stop))
+	if (stop.night) {
+		const nightEl = createEl('p', 'small mb-2')
+		nightEl.append(createIcon('bi-moon-stars'), ' 傍晚後比較適合，所以排在最後一站。')
+		item.append(nightEl)
+	}
 
-	if (index > 0) {
+	if (index === 0 && mode === 'transit') {
+		item.append(createRouteLink('btn btn-sm btn-outline-brand mb-2', '怎麼去第一站', mode, getRouteUrl([stop], mode), `到${stop.name}的大眾運輸路線`))
+	}
+	if (stop !== chosen) {
 		const actions = createEl('div', 'd-flex gap-2')
 		actions.append(createStopBtn('swap', index, '換一個', stop))
 		// 至少保留 2 站，所以 3 站時才能刪除
 		if (stops.length > 2) actions.append(createStopBtn('remove', index, '刪除', stop))
 		item.append(actions)
-	} else if (mode === 'transit') {
-		item.append(createRouteLink('btn btn-sm btn-outline-brand', '怎麼去第一站', mode, getRouteUrl([stop], mode), `到${stop.name}的大眾運輸路線`))
 	}
 
 	const next = stops[index + 1]
@@ -321,16 +327,16 @@ function showDayTripMessages(texts) {
 }
 
 // 產生一日遊面板
-// canAdd：附近還有景點可以加；mode：交通方式；legs、totalMinutes：各段與全部車程，還沒讀到時沒有值
-// farStops：車子開不到的景點；isLoading：車程讀取中；isFailed：車程讀取失敗
-function renderDayTrip(stops, { canAdd, mode, legs, totalMinutes, farStops = [], isLoading, isFailed }) {
-	dayTripListEl.replaceChildren(...stops.map((stop, i) => createStopItem(stop, i, stops, { mode, legs, isLoading })))
+// chosen：使用者選的景點；canAdd：附近還有景點可以加；mode：交通方式；legs、totalMinutes：各段與全部車程，還沒讀到時沒有值
+// isCompared：有沒有比較過不同走法；farStops：車子開不到的景點；isLoading：車程讀取中；isFailed：車程讀取失敗
+function renderDayTrip(stops, { chosen, canAdd, mode, legs, totalMinutes, isCompared, farStops = [], isLoading, isFailed }) {
+	dayTripListEl.replaceChildren(...stops.map((stop, i) => createStopItem(stop, i, stops, { chosen, mode, legs, isLoading })))
 	addStopBtn.classList.toggle('d-none', !canAdd)
 	dayTripModeEl.textContent = MODE_NAMES[mode]
 	switchModeBtn.textContent = `改成${mode === 'driving' ? MODE_NAMES.transit : MODE_NAMES.driving}`
 
 	const messages = farStops.map((stop) => `${stop.name}離道路超過 1 公里，車程只算到最近的道路，之後要步行。`)
-	if (stops.length === 1) messages.push(`附近 ${MAX_KM} 公里內沒有合適的景點，請換一個景點當第一站。`)
+	if (stops.length === 1) messages.push(`附近 ${MAX_KM} 公里內沒有合適的景點，請換一個景點再排一次。`)
 	else if (stops.length < MAX_STOPS && !canAdd) messages.push(`附近合適的景點不多，只排得出 ${stops.length} 站。`)
 	if (stops.some(isBadWeather)) messages.push('這天有些景點很可能下雨。標示「不建議」的，建議換成其他景點，或改選其他日期。')
 	if (isFailed) messages.push('車程暫時讀不到，先顯示直線距離。行程和 Google 地圖路線仍可使用。')
@@ -341,7 +347,7 @@ function renderDayTrip(stops, { canAdd, mode, legs, totalMinutes, farStops = [],
 	dayTripRouteEl.href = getRouteUrl(stops, 'driving')
 
 	dayTripNoteEl.textContent = legs
-		? `站與站之間開車共約 ${formatDuration(totalMinutes)}${stops.length > 2 ? '，已排成較省時的順序' : ''}。車程不含即時路況和停車時間，實際可能更久。出發前請先確認開放時間。`
+		? `站與站之間開車共約 ${formatDuration(totalMinutes)}${isCompared ? '，已排成較省時的順序' : ''}。車程不含即時路況和停車時間，實際可能更久。出發前請先確認開放時間。`
 		: '站與站之間是直線距離，實際路程會更長。出發前請先確認開放時間與交通方式。'
 }
 

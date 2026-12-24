@@ -14,7 +14,8 @@ let featuredSpots = [] // 精選景點，開頁時先打亂順序
 let forecast = null // 各鄉鎮市區 7 天的天氣，還沒讀到或讀取失敗時是 null
 let isWeatherLoading = false
 let visibleCount = PAGE_SIZE
-let dayTrip = [] // 目前排好的一日遊，dayTrip[0] 是第一站
+let dayTrip = [] // 目前排好的一日遊，依順序排列
+let chosenSpot = null // 使用者選的或抽到的景點，不能更換；通常是第一站，夜市和夜景則是最後一站
 let isDrawing = false // 抽籤動畫播放中
 let planSource = drawBtn // 從哪裡打開一日遊面板：抽籤按鈕、景點列表或精選輪播
 let nearbyRestaurants = [] // 中午那一站附近的全部餐廳
@@ -173,7 +174,7 @@ loadMoreBtn.addEventListener('click', () => {
 document.querySelectorAll('[name="travelMode"]').forEach((input) => {
 	input.addEventListener('change', () => {
 		if (spots.length > 0) updateSpots()
-		if (dayTrip.length > 0) updateDayTrip(sortStops(dayTrip))
+		if (dayTrip.length > 0) updateDayTrip(sortStops(dayTrip, chosenSpot))
 	})
 })
 
@@ -185,7 +186,7 @@ switchModeBtn.addEventListener('click', () => {
 // 重新產生面板；driving 是車程的結果或狀態，例如 { legs, totalMinutes }、{ isLoading: true }
 function showDayTrip(driving) {
 	const canAdd = dayTrip.length < MAX_STOPS && getCandidates(dayTrip, spots).length > 0
-	renderDayTrip(dayTrip, { canAdd, mode: getTravelMode(), ...driving })
+	renderDayTrip(dayTrip, { chosen: chosenSpot, canAdd, mode: getTravelMode(), ...driving })
 }
 
 // 更新一日遊：先顯示直線距離，開車時再去讀車程
@@ -229,7 +230,7 @@ async function loadDriving(stops) {
 
 	let driving
 	try {
-		const plan = planDriving(stops, await getDrivingTable(stops))
+		const plan = planDriving(stops, chosenSpot, await getDrivingTable(stops))
 		if (dayTrip !== stops) return // 等待時行程又換了，舊的結果就不用
 		dayTrip = plan.stops
 		driving = plan
@@ -259,9 +260,10 @@ function showNewStop(stops) {
 	dayTripListEl.children[newIndex].querySelector('button').focus()
 }
 
-// 從第一站開始排好一天，並把面板捲回最上面
-function startDayTrip(first) {
-	updateDayTrip(planDayTrip(first, spots))
+// 用選的景點排好一天，並把面板捲回最上面
+function startDayTrip(chosen) {
+	chosenSpot = chosen
+	updateDayTrip(planDayTrip(chosen, spots))
 	document.querySelector('#dayTripBody').scrollTop = 0
 }
 
@@ -269,7 +271,7 @@ function pickRandom(list) {
 	return list[Math.floor(Math.random() * list.length)]
 }
 
-// 幫我決定：從目前的篩選結果隨機抽出第一站，播完動畫後排好並打開面板
+// 幫我決定：從目前的篩選結果隨機抽出一個景點，播完動畫後排好一天並打開面板
 drawBtn.addEventListener('click', () => {
 	if (isDrawing) return // 動畫還沒播完時，連按不會重複抽
 	if (spots.length === 0) {
@@ -282,23 +284,23 @@ drawBtn.addEventListener('click', () => {
 		return
 	}
 	// 還有其他選擇時，不要連續抽到同一個
-	const others = pool.filter((spot) => spot !== dayTrip[0])
+	const others = pool.filter((spot) => spot !== chosenSpot)
 	const choices = others.length > 0 ? others : pool
-	const first = pickRandom(choices)
+	const drawn = pickRandom(choices)
 	const names = Array.from({ length: DRAW_NAMES }, () => pickRandom(choices).name)
 
 	isDrawing = true
 	drawStatusEl.textContent = '抽籤中…'
-	playDraw([...names, first.name], () => {
+	playDraw([...names, drawn.name], () => {
 		isDrawing = false
 		// 動畫播放時，使用者自己打開了別的一日遊，就不要蓋掉
 		if (dayTripPanelEl.matches('.show, .showing')) {
 			drawStatusEl.textContent = '你已經選了其他景點，這次抽籤先取消。'
 			return
 		}
-		drawStatusEl.textContent = `從 ${pool.length.toLocaleString()} 個景點中抽到「${first.name}」，不喜歡可以再抽一次。`
+		drawStatusEl.textContent = `從 ${pool.length.toLocaleString()} 個景點中抽到「${drawn.name}」，不喜歡可以再抽一次。`
 		planSource = drawBtn
-		startDayTrip(first)
+		startDayTrip(drawn)
 		bootstrap.Offcanvas.getOrCreateInstance(dayTripPanelEl).show()
 	})
 })
@@ -320,14 +322,14 @@ dayTripListEl.addEventListener('click', (e) => {
 	if (!btn) return
 	const index = Number(btn.dataset.index)
 	if (btn.dataset.action === 'swap') {
-		showNewStop(swapStop(dayTrip, index, spots))
+		showNewStop(swapStop(dayTrip, index, chosenSpot, spots))
 	} else {
 		updateDayTrip(dayTrip.filter((stop, i) => i !== index))
 		addStopBtn.focus()
 	}
 })
 
-addStopBtn.addEventListener('click', () => showNewStop(addStop(dayTrip, spots)))
+addStopBtn.addEventListener('click', () => showNewStop(addStop(dayTrip, chosenSpot, spots)))
 
 // 關閉面板後，把焦點放回「幫我決定」或原本那張卡片（切換交通方式時卡片會重新產生，Bootstrap 找不到舊按鈕）
 dayTripPanelEl.addEventListener('hidden.bs.offcanvas', () => {
@@ -335,7 +337,7 @@ dayTripPanelEl.addEventListener('hidden.bs.offcanvas', () => {
 		drawBtn.focus({ preventScroll: true })
 		return
 	}
-	planSource.querySelector(`[data-action="plan"][data-id="${dayTrip[0].id}"]`)?.focus({ preventScroll: true })
+	planSource.querySelector(`[data-action="plan"][data-id="${chosenSpot.id}"]`)?.focus({ preventScroll: true })
 })
 
 // 加入行程：同一組景點只存一次

@@ -17,8 +17,10 @@ function getDistance(a, b) {
 }
 
 // 能不能和目前的行程搭配：不用搭船（noTrip）、不是墓園類（noPick）、沒有公告、有介紹，而且和每一站的類型不同、距離不會太近
+// 夜市和夜景（night）只能當最後一站，所以一天最多一個
 function canJoin(spot, stops) {
 	if (spot.noTrip || spot.noPick || spot.notice || !spot.description) return false
+	if (spot.night && stops.some((stop) => stop.night)) return false
 	return stops.every((stop) => stop.type !== spot.type && getDistance(stop, spot) >= MIN_GAP_KM)
 }
 
@@ -42,43 +44,59 @@ function getCandidates(stops, allSpots) {
 		.map(({ spot }) => spot)
 }
 
-// 第一站固定，其他站由近到遠排列
-function sortStops([first, ...others]) {
-	others.sort((a, b) => getDistance(first, a) - getDistance(first, b))
-	return [first, ...others]
+// 排順序：使用者選的景點（chosen）當第一站，其他站由近到遠
+// 夜市和夜景傍晚後才適合去，固定放最後；如果 chosen 就是夜市，前面的站改成由遠到近，慢慢靠近它
+function sortStops(stops, chosen) {
+	const getOrder = (stop) => {
+		if (stop.night) return Infinity
+		if (stop === chosen) return -1
+		return chosen.night ? -getDistance(chosen, stop) : getDistance(chosen, stop)
+	}
+	return [...stops].sort((a, b) => getOrder(a) - getOrder(b))
 }
 
 // 加一站：加入最推薦的景點，找不到就維持原樣
-function addStop(stops, allSpots) {
+function addStop(stops, chosen, allSpots) {
 	const next = getCandidates(stops, allSpots)[0]
-	return next ? sortStops([...stops, next]) : stops
+	return next ? sortStops([...stops, next], chosen) : stops
 }
 
 // 換一個：換成推薦順序中的下一個，換到最後一個再從頭開始
-function swapStop(stops, index, allSpots) {
+function swapStop(stops, index, chosen, allSpots) {
 	const others = stops.filter((stop, i) => i !== index)
 	const candidates = getCandidates(others, allSpots)
 	const nextIndex = (candidates.indexOf(stops[index]) + 1) % candidates.length
-	return sortStops([...others, candidates[nextIndex]])
+	return sortStops([...others, candidates[nextIndex]], chosen)
 }
 
-// 排一日遊：從第一站開始，一站一站加到上限
-function planDayTrip(first, allSpots) {
-	let stops = [first]
-	for (let i = 1; i < MAX_STOPS; i++) stops = addStop(stops, allSpots)
+// 排一日遊：從使用者選的景點開始，一站一站加到上限
+function planDayTrip(chosen, allSpots) {
+	let stops = [chosen]
+	for (let i = 1; i < MAX_STOPS; i++) stops = addStop(stops, chosen, allSpots)
 	return stops
 }
 
-// 可以抽籤的景點：排除要搭船、墓園類、有公告、沒介紹的，並避開天氣不建議的；全部都不建議時才放進來
+// 可以抽籤的景點：排除要搭船、墓園類、有公告、沒介紹的
+// 再避開夜市和夜景（不適合當第一站）、天氣不建議的；避開後一個都不剩時才放進來
 function getDrawPool(list) {
 	const pool = list.filter((spot) => canJoin(spot, []))
-	const suitable = pool.filter((spot) => !isBadWeather(spot))
-	return suitable.length > 0 ? suitable : pool
+	const daytime = pool.filter((spot) => !spot.night)
+	const choices = daytime.length > 0 ? daytime : pool
+	const suitable = choices.filter((spot) => !isBadWeather(spot))
+	return suitable.length > 0 ? suitable : choices
 }
 
-// 開車的走法：第一站固定，比較「1→2→3」和「1→3→2」，選總時間較短的
-function planDriving(stops, { durations, distances, roadDistances }) {
-	const orders = stops.length === 3 ? [[0, 1, 2], [0, 2, 1]] : [[0, 1]]
+// 有哪些走法可以比較，數字是第幾站（從 0 開始）；stops 已經用 sortStops 排過
+function getDrivingOrders(stops, chosen) {
+	if (stops.length === 2) return [[0, 1]]
+	if (chosen.night) return [[0, 1, 2], [1, 0, 2]] // 選的是夜市：固定最後，前兩站可以對調
+	if (stops[2].night) return [[0, 1, 2]] // 第一站和最後一站都固定，只有一種走法
+	return [[0, 1, 2], [0, 2, 1]] // 第一站固定，後兩站可以對調
+}
+
+// 開車的走法：比較每一種走法，選總時間較短的
+function planDriving(stops, chosen, { durations, distances, roadDistances }) {
+	const orders = getDrivingOrders(stops, chosen)
 	const plans = orders.map((order) => {
 		// 把順序拆成一段一段，例如 [0, 2, 1] 會變成 0→2 和 2→1
 		const legs = order.slice(1).map((to, i) => {
@@ -92,14 +110,15 @@ function planDriving(stops, { durations, distances, roadDistances }) {
 			legs,
 			totalMinutes: legs.reduce((sum, leg) => sum + leg.minutes, 0),
 			farStops: stops.filter((stop, i) => roadDistances[i] > FAR_ROAD_M),
+			isCompared: orders.length > 1, // 有比較過才能說「較省時」
 		}
 	})
 	return plans.reduce((best, plan) => (plan.totalMinutes < best.totalMinutes ? plan : best))
 }
 
-// 找餐廳用的中心：第 2 站通常接近中午，只有一站時就用第一站
+// 找餐廳用的中心：第 2 站通常接近中午；只有一站，或第 2 站是夜市、夜景時，就用第一站
 function getLunchStop(stops) {
-	return stops[1] || stops[0]
+	return stops[1] && !stops[1].night ? stops[1] : stops[0]
 }
 
 // 附近餐廳：有熱門標籤的優先，其次是距離近的
