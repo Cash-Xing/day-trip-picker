@@ -141,7 +141,7 @@ function formatDuration(minutes) {
 	return minutes % 60 === 0 ? `${hours} 小時` : `${hours} 小時 ${minutes % 60} 分鐘`
 }
 
-// 以下五個小工具，景點卡片和一日遊面板共用
+// 以下七個小工具，景點卡片和一日遊面板共用
 // 照片（餐廳也會用到）：底層先放圖示，照片讀到了就蓋住它；讀不到就移除照片，留下圖示
 function createPhotoEl({ name, image }, icon) {
 	const photo = createEl('div', 'spot-photo')
@@ -176,12 +176,36 @@ function createWeatherEl({ weather }) {
 	const weatherEl = createEl('p', 'small mb-2')
 	if (weather.level) {
 		const { label, icon } = WEATHER_LEVELS[weather.level]
-		const badge = createEl('span', `badge fw-normal weather-${weather.level}`)
-		badge.append(createIcon(icon), ` ${label}`)
-		weatherEl.append(badge, ' ')
+		weatherEl.append(createBadgeEl(label, icon, weather.level), ' ')
 	}
 	weatherEl.append(`降雨機率 ${weather.rain}%・最高 ${Math.round(weather.temp)}°C`)
 	return weatherEl
+}
+
+// 圖示加文字的標籤，顏色和天氣推薦等級相同
+function createBadgeEl(text, icon, level) {
+	const badge = createEl('span', `badge fw-normal weather-${level}`)
+	badge.append(createIcon(icon), ` ${text}`)
+	return badge
+}
+
+// 當天的開放時間；slotLabel 是一日遊安排的時段，例如「上午」，景點卡片不用給
+// 官方沒有提供時，一日遊會提醒要先確認，景點卡片則不顯示
+function createHoursEl(spot, slotLabel) {
+	const { dayName, text, mayBeClosed } = spot.today
+	const hoursEl = createEl('p', 'small mb-2')
+	const parts = []
+	if (slotLabel) parts.push(`${slotLabel}前往`)
+	if (text === '00:00-24:00') parts.push(`${dayName}全天開放`)
+	else if (text) parts.push(`${dayName} ${text.replaceAll('-', '–')} 開放`)
+	else if (text === null && spot.hours) parts.push(`開放時間：${spot.hours}`)
+	else if (mayBeClosed) parts.push('很多展館週一休館，請先確認')
+	else if (text === null && slotLabel) parts.push('官方未提供開放時間，請先確認')
+
+	if (isClosedToday(spot)) hoursEl.append(createBadgeEl(`${dayName}公休`, 'bi-door-closed-fill', 'bad'), ' ')
+	else if (parts.length > 0) hoursEl.append(createIcon('bi-clock'), ` ${parts.join('・')} `)
+	if (spot.booking) hoursEl.append(createBadgeEl('需先預約', 'bi-telephone-fill', 'ok'))
+	return hoursEl.hasChildNodes() ? hoursEl : ''
 }
 
 // 天氣的說明或失敗提示，顯示在景點列表上方
@@ -190,10 +214,15 @@ function showWeatherStatus(text, isWarning = false) {
 	weatherStatusEl.textContent = text
 }
 
+// 出發前要注意的事，例如官方公告、當天公休
+function createWarningEl(text) {
+	const warning = createEl('p', 'spot-notice small')
+	warning.append(createIcon('bi-exclamation-triangle-fill'), ` ${text}`)
+	return warning
+}
+
 function createNoticeEl(spot) {
-	const notice = createEl('p', 'spot-notice small')
-	notice.append(createIcon('bi-exclamation-triangle-fill'), ` 公告：${spot.notice.replace(/^公告：/, '')}`)
-	return notice
+	return createWarningEl(`公告：${spot.notice.replace(/^公告：/, '')}`)
 }
 
 // 「排一日遊」按鈕：景點卡片和精選輪播共用
@@ -227,6 +256,7 @@ function createSpotCard(spot, mode) {
 		createEl('h3', 'h5 card-title fw-bold', spot.name),
 		createPlaceEl(spot),
 		createWeatherEl(spot),
+		createHoursEl(spot),
 		createEl('p', 'card-text', spot.description || '官方尚未提供介紹。'),
 	)
 	// 官方公告（例如暫停開放）要讓使用者出發前看到
@@ -279,18 +309,23 @@ function createLegEl(stop, next, leg, mode, isLoading) {
 // 一日遊的其中一站：chosen 是使用者選的景點，所以沒有更換和刪除按鈕
 function createStopItem(stop, index, stops, { chosen, mode, legs, isLoading }) {
 	const item = createEl('li', 'day-trip-stop')
+	const slotLabel = isEvening(stop) ? '傍晚後' : TIME_SLOTS[stops.length][index].label
 	item.dataset.type = stop.type
 	item.append(
 		createEl('span', 'day-trip-number', String(index + 1)),
 		createTypeEl(stop),
 		createEl('h3', 'h5 fw-bold mb-1', stop.name),
 		createPlaceEl(stop),
+		createHoursEl(stop, slotLabel),
 		createWeatherEl(stop),
-		createPhotoEl(stop, SPOT_TYPES[stop.type].icon),
 	)
+	// 使用者自己選的景點可能當天沒開，或開放時間太短排不進去
+	if (isClosedToday(stop)) item.append(createWarningEl('這天公休，建議改選其他日期，或改排其他景點。'))
+	else if (!isGoodTime(stop, index, stops.length)) item.append(createWarningEl(`${slotLabel}沒有開放或時間太短，請依開放時間調整出發時間。`))
+	item.append(createPhotoEl(stop, SPOT_TYPES[stop.type].icon))
 	if (stop.description) item.append(createEl('p', 'mb-2', stop.description))
 	if (stop.notice) item.append(createNoticeEl(stop))
-	if (stop.night) {
+	if (isEvening(stop)) {
 		const nightEl = createEl('p', 'small mb-2')
 		nightEl.append(createIcon('bi-moon-stars'), ' 傍晚後比較適合，所以排在最後一站。')
 		item.append(nightEl)
@@ -336,7 +371,7 @@ function renderDayTrip(stops, { chosen, canAdd, mode, legs, totalMinutes, isComp
 	switchModeBtn.textContent = `改成${mode === 'driving' ? MODE_NAMES.transit : MODE_NAMES.driving}`
 
 	const messages = farStops.map((stop) => `${stop.name}離道路超過 1 公里，車程只算到最近的道路，之後要步行。`)
-	if (stops.length === 1) messages.push(`附近 ${MAX_KM} 公里內沒有合適的景點，請換一個景點再排一次。`)
+	if (stops.length === 1) messages.push(`附近 ${MAX_KM} 公里內沒有當天合適的景點，請換一個景點或日期再排一次。`)
 	else if (stops.length < MAX_STOPS && !canAdd) messages.push(`附近合適的景點不多，只排得出 ${stops.length} 站。`)
 	if (stops.some(isBadWeather)) messages.push('這天有些景點很可能下雨。標示「不建議」的，建議換成其他景點，或改選其他日期。')
 	if (isFailed) messages.push('車程暫時讀不到，先顯示直線距離。行程和 Google 地圖路線仍可使用。')
@@ -347,8 +382,9 @@ function renderDayTrip(stops, { chosen, canAdd, mode, legs, totalMinutes, isComp
 	dayTripRouteEl.href = getRouteUrl(stops, 'driving')
 
 	dayTripNoteEl.textContent = legs
-		? `站與站之間開車共約 ${formatDuration(totalMinutes)}${isCompared ? '，已排成較省時的順序' : ''}。車程不含即時路況和停車時間，實際可能更久。出發前請先確認開放時間。`
-		: '站與站之間是直線距離，實際路程會更長。出發前請先確認開放時間與交通方式。'
+		? `站與站之間開車共約 ${formatDuration(totalMinutes)}${isCompared ? '，已排成較省時的順序' : ''}。車程不含即時路況和停車時間，實際可能更久。`
+		: '站與站之間是直線距離，實際路程會更長。'
+	dayTripNoteEl.textContent += '順序依每週固定的開放時間安排，國定假日和臨時公休可能不同，出發前請先確認。'
 }
 
 // 熱門標籤：圖示加文字，不只靠顏色分辨

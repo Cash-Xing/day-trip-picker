@@ -45,6 +45,11 @@ function getFilteredSpots() {
 	})
 }
 
+// 依選擇的日期更新每個景點的開放時間；日期被清空時，先用今天
+function updateHours() {
+	setSpotsHours(spots, tripDateInput.value || tripDateInput.min)
+}
+
 function updateSpots() {
 	renderSpots(sortByWeather(getFilteredSpots()), visibleCount, getTravelMode())
 }
@@ -76,6 +81,7 @@ async function init() {
 	try {
 		spots = await getSpots()
 		featuredSpots = shuffle(spots.filter((spot) => spot.featured))
+		updateHours()
 		updateSpots()
 	} catch (err) {
 		console.error(err)
@@ -99,16 +105,17 @@ function formatDate(date) {
 	return `${month}/${day}`
 }
 
-// 依選擇的日期更新每個景點的天氣，並重新排序
+// 依選擇的日期更新每個景點的開放時間和天氣，並重新排序
 function updateWeather() {
 	const date = tripDateInput.value
+	updateHours() // 天氣的推薦等級會看當天有沒有開，所以要先更新
 	setSpotsWeather(spots, forecast, date)
 	if (!forecast) {
 		showWeatherStatus('天氣暫時無法取得，景點先照原本的順序顯示，其他功能仍可使用。換個日期會再試一次。', true)
 	} else if (!forecast.dates.includes(date)) {
 		showWeatherStatus(`請選 ${formatDate(tripDateInput.min)} 到 ${formatDate(tripDateInput.max)} 之間的日期，才有天氣預報。`, true)
 	} else {
-		showWeatherStatus(`依 ${formatDate(date)} 的天氣推薦，適合的排在前面。天氣是各鄉鎮市區的預報，山區可能不同。`)
+		showWeatherStatus(`依 ${formatDate(date)} 的天氣推薦，適合的排在前面，當天公休的排在最後。天氣是各鄉鎮市區的預報，山區可能不同。`)
 	}
 	updateSpots()
 	updateFeatured()
@@ -134,8 +141,14 @@ async function loadWeather() {
 tripDateInput.addEventListener('change', () => {
 	if (spots.length === 0) return
 	visibleCount = PAGE_SIZE
-	if (forecast) updateWeather()
-	else loadWeather()
+	if (forecast) {
+		updateWeather()
+		return
+	}
+	updateHours()
+	updateSpots()
+	updateFeatured()
+	loadWeather()
 })
 
 // 在日期欄位按 Enter 時，不要送出表單讓頁面重新載入
@@ -280,7 +293,7 @@ drawBtn.addEventListener('click', () => {
 	}
 	const pool = getDrawPool(getFilteredSpots())
 	if (pool.length === 0) {
-		drawStatusEl.textContent = '目前的條件抽不到景點，請換個地區，或按下方的「清除條件」再試一次。'
+		drawStatusEl.textContent = '目前的條件抽不到景點，請換個日期或地區，或按下方的「清除條件」再試一次。'
 		return
 	}
 	// 還有其他選擇時，不要連續抽到同一個
@@ -324,7 +337,7 @@ dayTripListEl.addEventListener('click', (e) => {
 	if (btn.dataset.action === 'swap') {
 		showNewStop(swapStop(dayTrip, index, chosenSpot, spots))
 	} else {
-		updateDayTrip(dayTrip.filter((stop, i) => i !== index))
+		updateDayTrip(sortStops(dayTrip.filter((stop, i) => i !== index), chosenSpot))
 		addStopBtn.focus()
 	}
 })

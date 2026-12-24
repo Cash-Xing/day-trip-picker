@@ -22,20 +22,20 @@ function getWeatherLevel(indoor, rain) {
 }
 
 // 把選擇日期的天氣放進每個景點的 weather；沒有預報時是 null
-// 有官方公告（例如暫停開放）的景點只放天氣，不給推薦等級，免得推薦到沒開的地方
+// 有官方公告（例如暫停開放）或當天公休的景點只放天氣，不給推薦等級，免得推薦到沒開的地方
 function setSpotsWeather(spots, forecast, date) {
 	const day = forecast ? forecast.dates.indexOf(date) : -1
 	spots.forEach((spot) => {
 		const town = forecast?.towns[getTownName(spot)]
 		const rain = town?.rain[day] ?? null
 		const temp = town?.temp[day] ?? null
-		spot.weather = rain === null || temp === null ? null : { rain, temp, level: spot.notice ? null : getWeatherLevel(spot.indoor, rain) }
+		spot.weather = rain === null || temp === null ? null : { rain, temp, level: spot.notice || isClosedToday(spot) ? null : getWeatherLevel(spot.indoor, rain) }
 	})
 }
 
-// 推薦的排前面，不建議的排最後；同一級維持原本順序（精選在前），沒有等級的放中間
+// 推薦的排前面，接著是不建議的，當天公休的排最後；同一級維持原本順序（精選在前），沒有等級的放中間
 function sortByWeather(spots) {
-	const getOrder = (spot) => LEVEL_ORDER[spot.weather?.level] ?? 1
+	const getOrder = (spot) => (isClosedToday(spot) ? 3 : (LEVEL_ORDER[spot.weather?.level] ?? 1))
 	return [...spots].sort((a, b) => getOrder(a) - getOrder(b))
 }
 

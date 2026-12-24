@@ -16,12 +16,49 @@ function getDistance(a, b) {
 	return 2 * 6371 * Math.asin(Math.sqrt(h))
 }
 
-// 能不能和目前的行程搭配：不用搭船（noTrip）、不是墓園類（noPick）、沒有公告、有介紹，而且和每一站的類型不同、距離不會太近
-// 夜市和夜景（night）只能當最後一站，所以一天最多一個
-function canJoin(spot, stops) {
+// 三站以內的所有排法，數字是第幾個景點（從 0 開始）
+const STOP_ORDERS = {
+	1: [[0]],
+	2: [[0, 1], [1, 0]],
+	3: [[0, 1, 2], [0, 2, 1], [1, 0, 2], [1, 2, 0], [2, 0, 1], [2, 1, 0]],
+}
+
+// 可不可以主動推薦：不用搭船（noTrip）、不是墓園類（noPick）、沒有公告、有介紹，當天有開放，也不用先預約
+function canRecommend(spot) {
 	if (spot.noTrip || spot.noPick || spot.notice || !spot.description) return false
-	if (spot.night && stops.some((stop) => stop.night)) return false
+	return !spot.booking && !isClosedToday(spot) && !spot.today?.mayBeClosed
+}
+
+// 能不能和目前的行程搭配：可以推薦，而且和每一站的類型不同、距離不會太近
+function canJoin(spot, stops) {
+	if (!canRecommend(spot)) return false
 	return stops.every((stop) => stop.type !== spot.type && getDistance(stop, spot) >= MIN_GAP_KM)
+}
+
+// 這種排法有幾站的時段剛好有開放
+function countGoodTimes(stops) {
+	return stops.filter((stop, i) => isGoodTime(stop, i, stops.length)).length
+}
+
+// 時間最合適的排法：先讓最多站排在有開放的時段，其次讓使用者選的景點（chosen）當第一站
+// 夜市和夜景只適合最後一站，所以會自動排到最後；分數一樣的排法會有好幾種
+function getBestOrders(stops, chosen) {
+	const plans = STOP_ORDERS[stops.length].map((order) => {
+		const list = order.map((i) => stops[i])
+		return { order, score: countGoodTimes(list) * 2 + (list[0] === chosen ? 1 : 0) }
+	})
+	const bestScore = Math.max(...plans.map(({ score }) => score))
+	return plans.filter(({ score }) => score === bestScore).map(({ order }) => order)
+}
+
+// 加入這個景點後，它和原本的每一站是不是都排得進有開放的時段
+// 原本就排不進去的（例如使用者選了當天公休的景點）不列入計算
+function canFitTime(spot, stops) {
+	const list = [...stops, spot]
+	const slots = list.map((stop, i) => i)
+	const needed = list.filter((stop) => stop === spot || slots.some((i) => isGoodTime(stop, i, list.length)))
+	const [order] = getBestOrders(list)
+	return countGoodTimes(order.map((i) => list[i])) === needed.length
 }
 
 // 找出可以加入的景點，並依推薦順序排好
@@ -29,7 +66,7 @@ function canJoin(spot, stops) {
 function getCandidates(stops, allSpots) {
 	return allSpots
 		.map((spot) => ({ spot, km: Math.max(...stops.map((stop) => getDistance(stop, spot))) }))
-		.filter(({ spot, km }) => km <= MAX_KM && canJoin(spot, stops))
+		.filter(({ spot, km }) => km <= MAX_KM && canJoin(spot, stops) && canFitTime(spot, stops))
 		.sort((a, b) => {
 			// 依序比較：避開天氣不建議的 → 10 公里內優先 → 精選優先 → 距離近的優先
 			const aBad = isBadWeather(a.spot)
@@ -44,15 +81,12 @@ function getCandidates(stops, allSpots) {
 		.map(({ spot }) => spot)
 }
 
-// 排順序：使用者選的景點（chosen）當第一站，其他站由近到遠
-// 夜市和夜景傍晚後才適合去，固定放最後；如果 chosen 就是夜市，前面的站改成由遠到近，慢慢靠近它
+// 排順序：從時間最合適的排法中，選總距離最短的
 function sortStops(stops, chosen) {
-	const getOrder = (stop) => {
-		if (stop.night) return Infinity
-		if (stop === chosen) return -1
-		return chosen.night ? -getDistance(chosen, stop) : getDistance(chosen, stop)
-	}
-	return [...stops].sort((a, b) => getOrder(a) - getOrder(b))
+	const getTotalKm = (list) => list.slice(1).reduce((sum, stop, i) => sum + getDistance(list[i], stop), 0)
+	return getBestOrders(stops, chosen)
+		.map((order) => order.map((i) => stops[i]))
+		.reduce((best, list) => (getTotalKm(list) < getTotalKm(best) ? list : best))
 }
 
 // 加一站：加入最推薦的景點，找不到就維持原樣
@@ -61,10 +95,11 @@ function addStop(stops, chosen, allSpots) {
 	return next ? sortStops([...stops, next], chosen) : stops
 }
 
-// 換一個：換成推薦順序中的下一個，換到最後一個再從頭開始
+// 換一個：換成推薦順序中的下一個，換到最後一個再從頭開始；沒有可以換的就維持原樣
 function swapStop(stops, index, chosen, allSpots) {
 	const others = stops.filter((stop, i) => i !== index)
 	const candidates = getCandidates(others, allSpots)
+	if (candidates.length === 0) return stops
 	const nextIndex = (candidates.indexOf(stops[index]) + 1) % candidates.length
 	return sortStops([...others, candidates[nextIndex]], chosen)
 }
@@ -76,27 +111,19 @@ function planDayTrip(chosen, allSpots) {
 	return stops
 }
 
-// 可以抽籤的景點：排除要搭船、墓園類、有公告、沒介紹的
-// 再避開夜市和夜景（不適合當第一站）、天氣不建議的；避開後一個都不剩時才放進來
+// 可以抽籤的景點：只從可以推薦的挑（當天公休的已經排除）
+// 再避開夜市等不能排在前兩站的，以及天氣不建議的；避開後一個都不剩時才放進來
 function getDrawPool(list) {
-	const pool = list.filter((spot) => canJoin(spot, []))
-	const daytime = pool.filter((spot) => !spot.night)
+	const pool = list.filter(canRecommend)
+	const daytime = pool.filter((spot) => isGoodTime(spot, 0, MAX_STOPS) || isGoodTime(spot, 1, MAX_STOPS))
 	const choices = daytime.length > 0 ? daytime : pool
 	const suitable = choices.filter((spot) => !isBadWeather(spot))
 	return suitable.length > 0 ? suitable : choices
 }
 
-// 有哪些走法可以比較，數字是第幾站（從 0 開始）；stops 已經用 sortStops 排過
-function getDrivingOrders(stops, chosen) {
-	if (stops.length === 2) return [[0, 1]]
-	if (chosen.night) return [[0, 1, 2], [1, 0, 2]] // 選的是夜市：固定最後，前兩站可以對調
-	if (stops[2].night) return [[0, 1, 2]] // 第一站和最後一站都固定，只有一種走法
-	return [[0, 1, 2], [0, 2, 1]] // 第一站固定，後兩站可以對調
-}
-
-// 開車的走法：比較每一種走法，選總時間較短的
+// 開車的走法：從時間最合適的排法中，選總車程較短的
 function planDriving(stops, chosen, { durations, distances, roadDistances }) {
-	const orders = getDrivingOrders(stops, chosen)
+	const orders = getBestOrders(stops, chosen)
 	const plans = orders.map((order) => {
 		// 把順序拆成一段一段，例如 [0, 2, 1] 會變成 0→2 和 2→1
 		const legs = order.slice(1).map((to, i) => {
@@ -116,9 +143,9 @@ function planDriving(stops, chosen, { durations, distances, roadDistances }) {
 	return plans.reduce((best, plan) => (plan.totalMinutes < best.totalMinutes ? plan : best))
 }
 
-// 找餐廳用的中心：第 2 站通常接近中午；只有一站，或第 2 站是夜市、夜景時，就用第一站
+// 找餐廳用的中心：第 2 站通常接近中午；只有一站，或第 2 站是夜市等傍晚的景點時，就用第一站
 function getLunchStop(stops) {
-	return stops[1] && !stops[1].night ? stops[1] : stops[0]
+	return stops[1] && !isEvening(stops[1]) ? stops[1] : stops[0]
 }
 
 // 附近餐廳：有熱門標籤的優先，其次是距離近的

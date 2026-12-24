@@ -1,9 +1,11 @@
 // 把觀光署的 AttractionList.json 整理成網站用的 data/spots.json
 // 用法（需要 Node.js，網站本身不會用到這支程式）：
 //   node tools/build-spots.js <AttractionList.json 的路徑>
+//   同一個資料夾裡要有 AttractionServiceTimeList.json（開放時間），下載的壓縮檔裡就有
 // 原始檔下載：https://data.gov.tw/dataset/7777
 const fs = require('fs')
 const path = require('path')
+const { parseHours, parseTimeTable, isClosedNow, needsBooking } = require('./parse-hours')
 
 const REGIONS = {
 	north: ['臺北市', '新北市', '基隆市', '宜蘭縣'],
@@ -84,6 +86,70 @@ const NO_PICK = ['馬偕墓園', '筠園-鄧麗君墓園', '大溪陵寢', '慈�
 const NIGHT = /夜市|夜景/
 const NIGHT_SPOTS = ['乳姑山', '公老坪']
 
+// 是否需要預約，程式判斷錯誤的直接指定（2026-12-24 依官方文字確認）
+const BOOKING_FIX = {
+	利澤國際偶戲藝術村: true,
+	春池綠能玻璃觀光工廠: true,
+	順達窯業: true,
+	東螺溪休閒農場: true,
+	臺中市霧峰區桐林社區發展協會: true,
+	出礦坑礦場: false,
+	滿燭DIY蠟燭故事館: false,
+	許木農村文物館: false,
+	溪湖糖廠: false,
+	紙教堂新故鄉見學園區: false,
+}
+
+// 觀光署沒有提供開放時間、但很多人會去的景點，改用各館官網寫的時間（2026-12-24 查證）
+// 順序是週日到週六；offFirst 是「每月第一個星期幾」不開放（1 = 星期一）
+const repeat = (range, days = 7) => Array(days).fill(range)
+const HOURS_FIX = {
+	國立故宮博物院: { open: ['09:00-17:00', '', ...repeat('09:00-17:00', 5)] }, // npm.gov.tw
+	國立海洋科技博物館: { open: ['09:00-17:00', '', ...repeat('09:00-17:00', 5)] }, // nmmst.gov.tw，觀光署的資料漏寫週一休館
+	國立臺灣科學教育館: { open: ['09:00-18:00', '', ...repeat('09:00-17:00', 4), '09:00-18:00'] }, // ntsec.gov.tw，寒暑假的週一有開
+	臺北市立兒童新樂園: { open: ['09:00-18:00', '', ...repeat('09:00-17:00', 4), '09:00-18:00'] }, // tcap.taipei，寒暑假的週一有開
+	蘭陽博物館: { open: [...repeat('09:00-17:00', 3), '', ...repeat('09:00-17:00', 3)] }, // lym.gov.tw
+	新北市立鶯歌陶瓷博物館: { open: ['09:30-18:00', ...repeat('09:30-17:00', 5), '09:30-18:00'], offFirst: 1 }, // ceramics.ntpc.gov.tw
+	新北市立十三行博物館: { open: ['09:30-18:00', ...repeat('09:30-17:00', 5), '09:30-18:00'], offFirst: 1 }, // sshm.ntpc.gov.tw
+	新北市立黃金博物館: { open: ['09:30-18:00', ...repeat('09:30-17:00', 5), '09:30-18:00'], offFirst: 1 }, // gep.ntpc.gov.tw
+	國立臺灣博物館: { open: ['09:30-17:00', '', ...repeat('09:30-17:00', 5)] }, // ntm.gov.tw
+	國立中正紀念堂: { open: repeat('09:00-18:00') }, // cksmh.gov.tw
+	國立台灣美術館: { open: ['09:00-18:00', '', ...repeat('09:00-17:00', 4), '09:00-18:00'] }, // ntmofa.gov.tw
+	國立自然科學博物館: { open: ['09:00-17:00', '', ...repeat('09:00-17:00', 5)] }, // nmns.edu.tw
+	臺中國家歌劇院: { open: ['11:30-21:00', '', ...repeat('11:30-21:00', 5)] }, // npac-ntt.org
+	'臺中綠美圖(臺中市立美術館與臺中市立圖書館)': { open: ['09:00-17:00', '', ...repeat('09:00-17:00', 4), '09:00-20:00'] }, // 美術館的時間，依開館報導
+	六福村主題遊樂園: { open: repeat('09:30-17:00') }, // leofoovillage.com.tw
+	麗寶樂園渡假區: { open: repeat('09:30-17:00') }, // lihpaoresort.com
+	小人國: { open: ['09:30-17:00', ...repeat('09:00-16:30', 5), '09:30-17:00'] }, // 官網連不上，依多個旅遊網站一致的時間
+	日月潭纜車站: { open: ['10:00-16:30', ...repeat('10:30-16:00', 5), '10:00-16:30'], offFirst: 3 }, // 依觀光署的介紹
+	台北當代藝術館: { open: ['10:00-18:00', '', ...repeat('10:00-18:00', 5)], closedNotice: '館方預計 2027 年 1 月起閉館整修約 3 年，請先查詢官網。' }, // mocataipei.org.tw
+}
+
+// 開放時間：open 是週日到週六的時段；看不懂時改存官方原文 hours，讓使用者自己看
+function getHours(item, name) {
+	if (HOURS_FIX[name]) return HOURS_FIX[name]
+
+	// 「休館至 114 年底」這種已經過期的公告不採用
+	let text = (item.ServiceTimeInfo || '').replace(/\s+/g, ' ').trim()
+	if (text === '無' || /至11[0-4][年/]/.test(text)) text = ''
+	// 有些景點把開放時間寫在介紹裡
+	if (!text) text = (item.Description || '').replace(/\s+/g, ' ').match(/開放時間[:：]?\s*((?:週|周|星期|夏令|每日|\d).{5,70})/)?.[1] || ''
+
+	const open = text ? parseHours(text) : parseTimeTable(timeTables.get(item.AttractionID) || [])
+	const isClosed = text !== '' && (/起整修/.test(text) || (!open && isClosedNow(text)))
+	return {
+		open: isClosed ? null : open,
+		isEveryDay: /每日|每天|週|周|星期|平日|平假日|無休|24小時|全天|全日/.test(text), // 有沒有說明是哪幾天
+		hours: open || isClosed || !text ? '' : shortenHours(text),
+		closedNotice: isClosed ? `目前不開放。${shortenHours(text)}` : '',
+		booking: text !== '' && (BOOKING_FIX[name] ?? needsBooking(text)),
+	}
+}
+
+function shortenHours(text) {
+	return text.length > 50 ? text.slice(0, 48) + '…' : text
+}
+
 // 官方放錯照片的景點（檔名寫的是別的景點），不採用照片
 const WRONG_PHOTOS = ['楓香巨木群公園', '仙洞坪棋盤石', '桃米生態村', '泰雅渡假村', '九份二山地震紀念園區', '鹿谷鄉農會茶葉文化館']
 
@@ -107,8 +173,13 @@ function getPhoto(item) {
 	return url.replace('&w=0&h=0', '&w=640&h=0')
 }
 
-const raw = JSON.parse(fs.readFileSync(process.argv[2], 'utf8').replace(/^\uFEFF/, ''))
-const source = Array.isArray(raw) ? raw : Object.values(raw).find(Array.isArray)
+function readList(file) {
+	const raw = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''))
+	return Array.isArray(raw) ? raw : Object.values(raw).find(Array.isArray)
+}
+
+const source = readList(process.argv[2])
+const timeTables = new Map(readList(path.join(path.dirname(process.argv[2]), 'AttractionServiceTimeList.json')).map((item) => [item.AttractionID, item.ServiceTimes || []]))
 const spots = []
 const skipped = { region: 0, closed: 0, duplicate: 0 }
 
@@ -122,8 +193,10 @@ for (const item of source) {
 	if (!region) { skipped.region++; continue }
 	if (item.ServiceStatus !== 1 || CLOSED.test(item.AttractionName)) { skipped.closed++; continue }
 
-	const name = item.AttractionName.replace(/^.{2}：/, '').replace(/_/g, '－').trim()
+	// 「【福興鄉｜大興飛行樂園】小小飛行員集合！…」只留下真正的名稱
+	const name = item.AttractionName.replace(/^【[^】]*｜([^】]+)】.*$/, '$1').replace(/^.{2}：/, '').replace(/_/g, '－').trim()
 	const { notice, intro } = splitNotice(item.Description)
+	const { open, isEveryDay = true, offFirst, hours, closedNotice, booking } = getHours(item, name)
 	const spot = {
 		id: item.AttractionID.replace('Attraction_', ''),
 		name,
@@ -134,11 +207,15 @@ for (const item of source) {
 		indoor: false,
 		featured: FEATURED.includes(item.AttractionName),
 		description: shorten(intro, name),
-		notice,
+		notice: notice || closedNotice || '',
 		lat: Number(item.PositionLat.toFixed(5)),
 		lon: Number(item.PositionLon.toFixed(5)),
 		image: getPhoto(item),
 	}
+	if (open) spot.open = open
+	if (offFirst) spot.offFirst = offFirst
+	if (hours) spot.hours = hours
+	if (booking) spot.booking = true
 	if (NO_TRIP[name]) spot.noTrip = NO_TRIP[name]
 	if (NO_PICK.includes(name)) spot.noPick = true
 	if (NIGHT.test(name) || NIGHT_SPOTS.includes(name)) spot.night = true
@@ -149,6 +226,8 @@ for (const item of source) {
 	const has = (...codes) => codes.some((c) => (item.AttractionClasses || []).includes(c))
 	spot.type = TYPE_FIX[name] || TYPE_RULES.find(([, test]) => test(name, has))[0]
 	spot.indoor = !/園$/.test(name) && (INDOOR.test(name) || (spot.type === 'museum' && /館/.test(name)) || (has(14) && spot.type === 'family'))
+	// 展館只寫「09:00-17:00」時，常常是漏寫週一休館，所以週一改成沒寫，網站會提醒先確認
+	if (spot.indoor && spot.open?.[1] && !isEveryDay) spot.open = spot.open.map((range, day) => (day === 1 ? null : range))
 	spots.push(spot)
 }
 
@@ -156,4 +235,4 @@ spots.sort((a, b) => b.featured - a.featured || a.id.localeCompare(b.id))
 const out = path.join(__dirname, '..', 'data', 'spots.json')
 fs.mkdirSync(path.dirname(out), { recursive: true })
 fs.writeFileSync(out, '[\n' + spots.map((s) => JSON.stringify(s)).join(',\n') + '\n]\n')
-console.log(`完成：${spots.length} 筆，有照片 ${spots.filter((s) => s.image).length} 筆，略過`, skipped)
+console.log(`完成：${spots.length} 筆，有照片 ${spots.filter((s) => s.image).length} 筆，有開放時間 ${spots.filter((s) => s.open).length} 筆，略過`, skipped)
