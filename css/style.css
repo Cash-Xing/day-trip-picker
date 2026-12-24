@@ -173,6 +173,16 @@ section,
 	border-color: #d5e2df;
 }
 
+/* 精選輪播：延續首屏的紙張底色；固定卡片寬度，右邊會露出下一張的一部分（寬螢幕改由 carousel.js 設定放 4 張） */
+.featured {
+	background: var(--paper);
+}
+
+.featured .swiper-slide {
+	width: min(17rem, 78%);
+	height: auto; /* 每張卡片一樣高 */
+}
+
 /* 景點照片：先固定比例，照片載入時版面才不會跳動；底層的類型圖示在沒有照片時顯示 */
 .spot-photo {
 	position: relative;

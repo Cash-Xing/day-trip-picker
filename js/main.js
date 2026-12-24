@@ -1,5 +1,6 @@
 // 入口：負責開頁流程與按鈕事件（最後載入）
 const PAGE_SIZE = 12
+const FEATURED_SIZE = 12 // 精選輪播最多放幾個景點
 const keywordInput = document.querySelector('#keywordInput')
 const regionSelect = document.querySelector('#regionSelect')
 const typeSelect = document.querySelector('#typeSelect')
@@ -8,11 +9,12 @@ const drawBtn = document.querySelector('#drawBtn')
 const dayTripPanelEl = document.querySelector('#dayTripPanel')
 const deleteTripModalEl = document.querySelector('#deleteTripModal')
 let spots = []
+let featuredSpots = [] // 精選景點，開頁時先打亂順序
 let forecast = null // 各鄉鎮市區 7 天的天氣，還沒讀到或讀取失敗時是 null
 let isWeatherLoading = false
 let visibleCount = PAGE_SIZE
 let dayTrip = [] // 目前排好的一日遊，dayTrip[0] 是第一站
-let isDrawn = false // 這次的一日遊是不是抽籤抽到的
+let planSource = drawBtn // 從哪裡打開一日遊面板：抽籤按鈕、景點列表或精選輪播
 let nearbyRestaurants = [] // 中午那一站附近的全部餐廳
 let restaurantStart = 0 // 目前這一批從第幾家開始，0 是第一家
 
@@ -44,6 +46,21 @@ function updateSpots() {
 	renderSpots(sortByWeather(getFilteredSpots()), visibleCount, getTravelMode())
 }
 
+// 打亂順序：給每個景點一個隨機數字，再依數字排序
+function shuffle(list) {
+	return list
+		.map((item) => ({ item, order: Math.random() }))
+		.sort((a, b) => a.order - b.order)
+		.map(({ item }) => item)
+}
+
+// 精選輪播：只看日期和地區，不受下方列表的關鍵字和類型影響；排除的規則和抽籤相同
+function updateFeatured() {
+	const region = regionSelect.value
+	const list = featuredSpots.filter((spot) => !region || spot.region === region)
+	renderFeatured(sortByWeather(getDrawPool(list)).slice(0, FEATURED_SIZE))
+}
+
 // 條件改變時，從前 12 個重新顯示；資料還沒讀到時先不動作
 function applyFilters() {
 	visibleCount = PAGE_SIZE
@@ -55,12 +72,14 @@ async function init() {
 	showLoading()
 	try {
 		spots = await getSpots()
+		featuredSpots = shuffle(spots.filter((spot) => spot.featured))
 		updateSpots()
 	} catch (err) {
 		console.error(err)
 		showError()
 		return
 	}
+	updateFeatured()
 	loadWeather() // 景點先顯示，天氣讀到再補上，天氣失敗也不影響列表
 }
 
@@ -89,6 +108,7 @@ function updateWeather() {
 		showWeatherStatus(`依 ${formatDate(date)} 的天氣推薦，適合的排在前面。天氣是各鄉鎮市區的預報，山區可能不同。`)
 	}
 	updateSpots()
+	updateFeatured()
 }
 
 // 讀取天氣：成功或失敗都會更新列表
@@ -124,7 +144,10 @@ keywordInput.addEventListener('input', (e) => {
 })
 keywordInput.addEventListener('compositionend', applyFilters)
 
-regionSelect.addEventListener('change', applyFilters)
+regionSelect.addEventListener('change', () => {
+	applyFilters()
+	updateFeatured()
+})
 typeSelect.addEventListener('change', applyFilters)
 
 // 清除條件：關鍵字、地區、類型一起還原
@@ -133,6 +156,7 @@ document.querySelector('#clearFiltersBtn').addEventListener('click', () => {
 	regionSelect.value = ''
 	typeSelect.value = ''
 	applyFilters()
+	updateFeatured()
 })
 
 // 載入更多：每次多顯示 12 個，並把焦點移到第一張新卡片，方便鍵盤操作
@@ -256,18 +280,21 @@ drawBtn.addEventListener('click', () => {
 	const first = choices[Math.floor(Math.random() * choices.length)]
 
 	drawStatusEl.textContent = `從 ${pool.length.toLocaleString()} 個景點中抽到「${first.name}」，不喜歡可以再抽一次。`
-	isDrawn = true
+	planSource = drawBtn
 	startDayTrip(first)
 	bootstrap.Offcanvas.getOrCreateInstance(dayTripPanelEl).show()
 })
 
-// 排一日遊：卡片是動態產生的，所以監聽外層（事件委派）
-spotListEl.addEventListener('click', (e) => {
+// 排一日遊：卡片是動態產生的，所以監聽外層（事件委派），景點列表和精選輪播共用
+function handlePlanClick(e) {
 	const btn = e.target.closest('[data-action="plan"]')
 	if (!btn) return
-	isDrawn = false
+	planSource = e.currentTarget
 	startDayTrip(spots.find((spot) => spot.id === btn.dataset.id))
-})
+}
+
+spotListEl.addEventListener('click', handlePlanClick)
+featuredListEl.addEventListener('click', handlePlanClick)
 
 // 面板裡的「換一個」和「刪除」
 dayTripListEl.addEventListener('click', (e) => {
@@ -286,11 +313,11 @@ addStopBtn.addEventListener('click', () => showNewStop(addStop(dayTrip, spots)))
 
 // 關閉面板後，把焦點放回「幫我決定」或原本那張卡片（切換交通方式時卡片會重新產生，Bootstrap 找不到舊按鈕）
 dayTripPanelEl.addEventListener('hidden.bs.offcanvas', () => {
-	if (isDrawn) {
+	if (planSource === drawBtn) {
 		drawBtn.focus({ preventScroll: true })
 		return
 	}
-	spotListEl.querySelector(`[data-action="plan"][data-id="${dayTrip[0].id}"]`)?.focus({ preventScroll: true })
+	planSource.querySelector(`[data-action="plan"][data-id="${dayTrip[0].id}"]`)?.focus({ preventScroll: true })
 })
 
 // 加入行程：同一組景點只存一次

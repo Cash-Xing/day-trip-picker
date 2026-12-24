@@ -196,6 +196,20 @@ function createNoticeEl(spot) {
 	return notice
 }
 
+// 「排一日遊」按鈕：景點卡片和精選輪播共用
+// data-bs-toggle 讓 Bootstrap 打開面板；data-action 和 data-id 讓 main.js 知道要排哪個景點
+function createPlanBtn(spot, className) {
+	const planBtn = createEl('button', className)
+	planBtn.type = 'button'
+	planBtn.dataset.action = 'plan'
+	planBtn.dataset.id = spot.id
+	planBtn.dataset.bsToggle = 'offcanvas'
+	planBtn.dataset.bsTarget = '#dayTripPanel'
+	planBtn.setAttribute('aria-label', `排一日遊，從${spot.name}出發`)
+	planBtn.append(createIcon('bi-map'), ' 排一日遊')
+	return planBtn
+}
+
 function createSpotCard(spot, mode) {
 	const col = createEl('div', 'col-sm-6 col-lg-4')
 	const card = createEl('article', 'card spot-card h-100')
@@ -205,16 +219,6 @@ function createSpotCard(spot, mode) {
 	const top = createEl('div', 'd-flex justify-content-between align-items-start gap-2 mb-2')
 	top.append(createTypeEl(spot))
 	if (spot.featured) top.append(createEl('span', 'badge spot-badge', '精選'))
-
-	// data-bs-toggle 讓 Bootstrap 打開面板；data-action 和 data-id 讓 main.js 知道要排哪個景點
-	const planBtn = createEl('button', 'btn btn-brand')
-	planBtn.type = 'button'
-	planBtn.dataset.action = 'plan'
-	planBtn.dataset.id = spot.id
-	planBtn.dataset.bsToggle = 'offcanvas'
-	planBtn.dataset.bsTarget = '#dayTripPanel'
-	planBtn.setAttribute('aria-label', `排一日遊，從${spot.name}出發`)
-	planBtn.append(createIcon('bi-map'), ' 排一日遊')
 
 	const route = createRouteLink('btn btn-outline-brand', '怎麼去', mode, getRouteUrl([spot], mode), `${spot.name}的${MODE_NAMES[mode]}路線`)
 
@@ -235,7 +239,7 @@ function createSpotCard(spot, mode) {
 		reason.append(createIcon('bi-info-circle'), ` 不排入一日遊：${spot.noTrip}`)
 		body.append(reason)
 	} else {
-		actions.append(planBtn)
+		actions.append(createPlanBtn(spot, 'btn btn-brand'))
 	}
 	actions.append(route)
 	body.append(actions)
