@@ -23,6 +23,7 @@ const tripStatusEl = document.querySelector('#tripStatus')
 const tripListEl = document.querySelector('#tripList')
 
 const MODE_NAMES = { transit: '大眾運輸', driving: '開車' }
+const MODE_ICONS = { transit: 'bi-train-front', driving: 'bi-car-front' }
 
 // 類型代號對應的中文名稱與圖示
 const SPOT_TYPES = {
@@ -145,7 +146,7 @@ function createMapLink(className, text, icon, url, label) {
 
 // 路線連結：依交通方式換圖示
 function createRouteLink(className, text, mode, url, label) {
-	return createMapLink(className, text, mode === 'driving' ? 'bi-car-front' : 'bi-train-front', url, label)
+	return createMapLink(className, text, MODE_ICONS[mode], url, label)
 }
 
 // 超過 60 分鐘改用小時，例如 70 → 1 小時 10 分鐘；一天以上改用天
@@ -267,13 +268,13 @@ function createPlanBtn(spot, className) {
 	return planBtn
 }
 
-// 車票：景點卡片和精選輪播共用。上面是資訊，虛線下面（輪播是右邊）的票根放按鈕
-function createTicketEl(infoItems, buttons) {
+// 車票：景點卡片、精選輪播和我的行程共用。infoItems 放票面的資訊，stubItems 放虛線另一邊的票根
+function createTicketEl(infoItems, stubItems) {
 	const ticket = createEl('article', 'ticket')
 	const info = createEl('div', 'ticket-info')
 	info.append(...infoItems)
 	const stub = createEl('div', 'ticket-stub')
-	stub.append(...buttons)
+	stub.append(...stubItems)
 	ticket.append(info, stub)
 	return ticket
 }
@@ -554,7 +555,8 @@ function formatTripDate(date) {
 
 // 行程裡的其中一站：大眾運輸每一段各給一個連結；開車只有第一站，之後是整天一個連結（在 createTripCard）
 function createTripStopEl(stop, index, { stops, mode }) {
-	const item = createEl('li', 'mb-1')
+	const item = createEl('li', 'trip-stop')
+	item.dataset.type = stop.type
 	item.append(createEl('strong', '', stop.name), createEl('span', 'text-body-secondary small', ` ${stop.city}${stop.town} `))
 	if (mode === 'transit' || index === 0) {
 		const previous = stops[index - 1]
@@ -566,7 +568,7 @@ function createTripStopEl(stop, index, { stops, mode }) {
 
 // 備註：輸入時由 main.js 自動儲存
 function createNoteEl(trip) {
-	const box = createEl('div', 'mb-3')
+	const box = createEl('div', 'mb-2')
 	const label = createEl('label', 'form-label small', '備註（自動儲存）')
 	const input = createEl('textarea', 'form-control')
 	input.id = `note-${trip.id}`
@@ -580,50 +582,44 @@ function createNoteEl(trip) {
 	return box
 }
 
-function createVisitedEl(trip) {
-	const box = createEl('div', 'form-check form-switch mb-0')
-	const input = createEl('input', 'form-check-input')
-	const label = createEl('label', 'form-check-label', '去過了')
+// 票根上的戳章：按一下蓋上，再按一次取消。勾選框用 Bootstrap 的 .btn-check 藏起來，看到的圓圈是它的 label
+function createStampEl({ id, date, visited }) {
+	const box = createEl('div', 'my-sm-auto') // 寬一點的螢幕，戳章放在票根中間
+	const input = createEl('input', 'btn-check')
 	input.type = 'checkbox'
-	input.role = 'switch'
-	input.id = `visited-${trip.id}`
-	input.checked = trip.visited
+	input.id = `visited-${id}`
+	input.checked = visited
 	input.dataset.action = 'visited'
+	const label = createEl('label', 'trip-stamp')
 	label.htmlFor = input.id
+	label.append(createEl('strong', '', visited ? '去過了' : '去過了？'), createEl('small', '', visited ? date.replaceAll('-', '.') : '按這裡蓋章'))
 	box.append(input, label)
 	return box
 }
 
 function createTripCard(trip) {
-	const col = createEl('div', 'col-lg-6')
-	const card = createEl('article', `card trip-card h-100${trip.visited ? ' is-visited' : ''}`)
-	card.dataset.id = trip.id // main.js 用來知道要改哪一筆行程
-	const body = createEl('div', 'card-body d-flex flex-column')
-
-	const top = createEl('div', 'd-flex justify-content-between align-items-start gap-2')
-	top.append(createEl('h3', 'h5 fw-bold mb-1', formatTripDate(trip.date)))
-	if (trip.visited) {
-		const badge = createEl('span', 'badge trip-visited')
-		badge.append(createIcon('bi-check-lg'), ' 去過了')
-		top.append(badge)
-	}
-
-	const stops = createEl('ol', 'ps-4')
+	const dateText = formatTripDate(trip.date)
+	const modeEl = createEl('p', 'text-brand fw-bold mb-0')
+	modeEl.append(createIcon(MODE_ICONS[trip.mode]), ` ${MODE_NAMES[trip.mode]}`)
+	const stops = createEl('ol', 'list-unstyled mb-0')
 	stops.append(...trip.stops.map((stop, i) => createTripStopEl(stop, i, trip)))
-	body.append(top, createEl('p', 'small text-body-secondary mb-2', `交通方式：${MODE_NAMES[trip.mode]}`), stops)
-	if (trip.mode === 'driving' && trip.stops.length > 1) {
-		body.append(createRouteLink('btn btn-sm btn-outline-brand align-self-start mb-3', '看整天路線', trip.mode, getDayRouteUrl(trip.stops), `${formatTripDate(trip.date)}的整天開車路線`))
-	}
 
-	const deleteBtn = createEl('button', 'btn btn-sm btn-outline-danger', '刪除')
+	const infoItems = [modeEl, createEl('h3', 'ticket-name', dateText), stops]
+	if (trip.mode === 'driving' && trip.stops.length > 1) {
+		infoItems.push(createRouteLink('btn btn-sm btn-outline-brand mb-3', '看整天路線', trip.mode, getDayRouteUrl(trip.stops), `${dateText}的整天開車路線`))
+	}
+	infoItems.push(createNoteEl(trip))
+
+	const deleteBtn = createEl('button', 'btn btn-sm btn-outline-secondary flex-grow-0', '刪除')
 	deleteBtn.type = 'button'
 	deleteBtn.dataset.action = 'delete'
-	deleteBtn.setAttribute('aria-label', `刪除 ${formatTripDate(trip.date)} 的行程`)
-	const actions = createEl('div', 'd-flex justify-content-between align-items-center mt-auto')
-	actions.append(createVisitedEl(trip), deleteBtn)
-	body.append(createNoteEl(trip), actions)
-	card.append(body)
-	col.append(card)
+	deleteBtn.setAttribute('aria-label', `刪除 ${dateText} 的行程`)
+
+	const ticket = createTicketEl(infoItems, [createStampEl(trip), deleteBtn])
+	ticket.classList.add('ticket-wide', 'trip-card', 'h-100')
+	ticket.dataset.id = trip.id // main.js 用來知道要改哪一筆行程
+	const col = createEl('div', 'col-lg-6')
+	col.append(ticket)
 	return col
 }
 

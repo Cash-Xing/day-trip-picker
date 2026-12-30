@@ -42,7 +42,9 @@ function createFeaturedSlide(spot) {
 
 	const container = createEl('div', 'container')
 	const infoItems = [createTypeEl(spot), createEl('h3', 'ticket-name', spot.name), createPlaceEl(spot), createWeatherEl(spot)]
-	container.append(createTicketEl(infoItems, [createPlanBtn(spot, 'btn btn-accent')]))
+	const ticket = createTicketEl(infoItems, [createPlanBtn(spot, 'btn btn-accent')])
+	ticket.classList.add('ticket-wide')
+	container.append(ticket)
 
 	slide.append(photo, container)
 	return slide

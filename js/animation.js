@@ -46,4 +46,15 @@ function playDraw(names, onDone) {
 		.to({}, { duration: 0.2 }) // 停一下，看清楚抽到哪裡
 }
 
+// 蓋戳章：戳章從大縮小「蓋」到票根上，車票被壓得往下震一下
+// GSAP 沒載入，或使用者設定「減少動態效果」時，不播放動畫，直接看到蓋好的戳章
+function playStamp(stampEl) {
+	if (!window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+	const ticket = stampEl.closest('.ticket')
+	gsap.timeline()
+		.from(stampEl, { scale: 1.5, opacity: 0, duration: 0.2, ease: 'power2.in', clearProps: 'all' })
+		.to(ticket, { y: 5, duration: 0.08 })
+		.to(ticket, { y: 0, duration: 0.12, clearProps: 'all' }) // clearProps：播完清掉 GSAP 加的 style
+}
+
 playTitleBrush()

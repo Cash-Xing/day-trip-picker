@@ -170,6 +170,7 @@ section,
 }
 
 .btn-check:focus-visible + .btn-outline-brand,
+.btn-check:focus-visible + .trip-stamp,
 .btn-accent:focus-visible,
 .btn-brand:focus-visible,
 .btn-outline-brand:focus-visible {
@@ -196,7 +197,7 @@ section,
 	object-fit: cover;
 }
 
-/* 車票：景點卡片和精選輪播共用。上面是資訊，虛線下面的票根放按鈕 */
+/* 車票：景點卡片、精選輪播和我的行程共用。上面是資訊，虛線下面是票根 */
 .ticket {
 	display: flex;
 	flex-direction: column;
@@ -265,6 +266,44 @@ section,
 	line-height: 1.3;
 }
 
+/* 橫式車票：精選輪播和我的行程用；手機版還是直的，寬一點的螢幕（包含手機橫放）票根移到右邊 */
+.ticket-wide .ticket-info {
+	padding-inline: 1.5rem;
+	border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.ticket-wide .ticket-stub {
+	padding-inline: 1.5rem;
+}
+
+@media (min-width: 576px) {
+	.ticket-wide {
+		flex-direction: row;
+	}
+
+	/* 撕線變成直的，缺口改到上下兩端 */
+	.ticket-wide .ticket-info,
+	.ticket-wide .ticket-stub {
+		mask-position: 0 -0.6rem;
+		mask-repeat: repeat-y;
+	}
+
+	.ticket-wide .ticket-info {
+		--notch: 100% 0.6rem; /* 圓心在右緣 */
+		border-radius: 0.5rem 0 0 0.5rem;
+	}
+
+	.ticket-wide .ticket-stub {
+		--notch: 0 0.6rem; /* 圓心在左緣 */
+		flex: none;
+		width: 11rem;
+		margin: 0 0 0 -1px;
+		border-top: 0;
+		border-left: 2px dashed #b9c9c5;
+		border-radius: 0 0.5rem 0.5rem 0;
+	}
+}
+
 /* 找不到景點、還沒有行程時的說明 */
 .empty-box {
 	background: #fff;
@@ -318,15 +357,6 @@ section,
 	margin-top: -2.5rem;
 }
 
-.featured .ticket-info {
-	padding-inline: 1.5rem;
-	border-radius: 0.5rem 0.5rem 0 0;
-}
-
-.featured .ticket-stub {
-	padding-inline: 1.5rem;
-}
-
 .featured .ticket-name {
 	font-size: clamp(1.6rem, 3vw, 2.25rem);
 }
@@ -356,7 +386,7 @@ section,
 	transition: left 0.8s ease-in-out;
 }
 
-/* 寬一點的螢幕（包含手機橫放）：車票橫放在照片左下角，票根移到右邊 */
+/* 寬一點的螢幕：車票放在照片左下角 */
 @media (min-width: 576px) {
 	/* 高度跟著寬度變，但不超過螢幕高度的 65%，標題、照片和路線才能一次看完 */
 	.featured .spot-photo {
@@ -370,32 +400,9 @@ section,
 	}
 
 	.featured .ticket {
-		flex-direction: row;
 		width: fit-content;
 		max-width: 38rem;
 		margin-top: 0;
-	}
-
-	/* 撕線變成直的，缺口改到上下兩端 */
-	.featured .ticket-info,
-	.featured .ticket-stub {
-		mask-position: 0 -0.6rem;
-		mask-repeat: repeat-y;
-	}
-
-	.featured .ticket-info {
-		--notch: 100% 0.6rem; /* 圓心在右緣 */
-		border-radius: 0.5rem 0 0 0.5rem;
-	}
-
-	.featured .ticket-stub {
-		--notch: 0 0.6rem; /* 圓心在左緣 */
-		flex: none;
-		width: 11rem;
-		margin: 0 0 0 -1px;
-		border-top: 0;
-		border-left: 2px dashed #b9c9c5;
-		border-radius: 0 0.5rem 0.5rem 0;
 	}
 
 	.featured .ticket-name {
@@ -411,7 +418,7 @@ section,
 	}
 }
 
-/* 依類型換顏色：卡片和一日遊的每一站共用 */
+/* 依類型換顏色：景點卡片、一日遊和我的行程的每一站共用 */
 [data-type='nature'] {
 	--type-color: var(--nature);
 }
@@ -593,27 +600,74 @@ section,
 	background: var(--mist);
 }
 
-.trip-card {
-	border-color: #d5e2df;
+/* 每一站：和輪播下方的路線一樣，虛線是鐵軌，圓圈是車站，顏色依景點類型 */
+.trip-stop {
+	position: relative;
+	padding: 0 0 1rem 1.75rem;
+	overflow-wrap: anywhere; /* 景點名稱很長時要能換行 */
 }
 
-/* 地點或店名很長時要能換行 */
-.trip-card li {
-	overflow-wrap: anywhere;
+.trip-stop::before {
+	content: '';
+	position: absolute;
+	top: 0.3rem;
+	left: 0;
+	width: 0.9rem;
+	height: 0.9rem;
+	border: 3px solid var(--type-color);
+	border-radius: 50%;
 }
 
-.trip-card .form-check-input:checked {
-	border-color: var(--brand);
-	background-color: var(--brand);
+.trip-stop:not(:last-child)::after {
+	content: '';
+	position: absolute;
+	top: 1.3rem;
+	bottom: -0.2rem;
+	left: calc(0.45rem - 1px);
+	border-left: 2px dashed var(--ink);
 }
 
-/* 去過的行程：左側加一條綠線，並有文字標籤 */
-.trip-card.is-visited {
-	border-left: 0.35rem solid var(--nature);
+/* 票根：左邊蓋戳章，右邊是刪除；寬一點的螢幕改成上下排 */
+.trip-card .ticket-stub {
+	justify-content: space-between;
 }
 
-.trip-visited {
-	background: var(--nature);
+/* 蓋戳章的地方：還沒去過是虛線圓圈，去過了就換成戳章，像手蓋的一樣歪一點 */
+.trip-stamp {
+	display: grid;
+	place-content: center;
+	width: 7.5rem;
+	height: 7.5rem;
+	border: 2px dashed var(--brand);
+	border-radius: 50%;
+	background: url('../images/stamp.svg') center / 0 no-repeat; /* 圖先下載好，但大小是 0 看不見，蓋章時才不用等 */
+	color: var(--brand);
+	line-height: 1.3;
+	text-align: center;
+	cursor: pointer;
+}
+
+.trip-stamp:hover {
+	background-color: var(--mist);
+}
+
+.trip-stamp small {
+	font-size: 0.75rem;
+}
+
+.btn-check:checked + .trip-stamp {
+	padding-top: 2.6rem; /* 字放在圖案的火車下面 */
+	border: 0;
+	background-color: transparent;
+	background-size: contain;
+	color: var(--food);
+	transform: rotate(-12deg);
+}
+
+@media (min-width: 576px) {
+	.trip-card .ticket-stub {
+		flex-direction: column;
+	}
 }
 
 /* 頁尾 */

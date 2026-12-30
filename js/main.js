@@ -408,13 +408,15 @@ tripListEl.addEventListener('input', (e) => {
 	changeTrip(e.target.closest('.trip-card').dataset.id, { note: e.target.value })
 })
 
-// 去過了：重新產生卡片後，把焦點放回同一個開關
+// 去過了：重新產生卡片後，把焦點放回同一個戳章；蓋上去時播放動畫
 tripListEl.addEventListener('change', (e) => {
 	if (e.target.dataset.action !== 'visited') return
 	const { id } = e.target
 	changeTrip(e.target.closest('.trip-card').dataset.id, { visited: e.target.checked })
 	renderTrips(getTrips())
-	document.getElementById(id)?.focus()
+	const input = document.getElementById(id)
+	input?.focus()
+	if (input?.checked) playStamp(input.nextElementSibling)
 })
 
 // 刪除：先打開確認視窗，按下「刪除」才真的刪掉
