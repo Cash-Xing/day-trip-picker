@@ -16,8 +16,9 @@
 		<!-- 其他風格的樣式表：disabled 代表先不下載，選到那種風格時才打開 -->
 		<link href="./css/styles/platform.css" rel="stylesheet" data-style="platform" disabled />
 		<link href="./css/styles/night.css" rel="stylesheet" data-style="night" disabled />
+		<link href="./css/styles/map.css" rel="stylesheet" data-style="map" disabled />
 		<!-- 頁籤列的字：&text= 只下載這幾個字。要放在各風格的後面，瀏覽器才會先用這一份 -->
-		<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@900&family=WDXL+Lubrifont+TC&text=更換風格水彩車票月台站牌夜市招&display=swap" rel="stylesheet" />
+		<link href="https://fonts.googleapis.com/css2?family=Huninn&family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@900&family=WDXL+Lubrifont+TC&text=更換風格水彩車票月台站牌夜市招登山地圖&display=swap" rel="stylesheet" />
 		<!-- 放在 <head>：畫面出現前就先套用上次選的風格 -->
 		<script src="./js/style-load.js"></script>
 	</head>
@@ -30,6 +31,7 @@
 					<button class="style-tab" type="button" data-style="ticket" aria-pressed="true">水彩車票</button>
 					<button class="style-tab" type="button" data-style="platform" aria-pressed="false">月台站牌</button>
 					<button class="style-tab" type="button" data-style="night" aria-pressed="false">夜市招牌</button>
+					<button class="style-tab" type="button" data-style="map" aria-pressed="false">登山地圖</button>
 				</div>
 			</div>
 			<p class="style-status" id="styleStatus" role="status"></p>
@@ -125,6 +127,57 @@
 							</div>
 							<div class="col-lg-5 form-place">
 								<p class="lead mb-4">來吧！今天讓我來決定去哪玩！不用多想，來趟心靈充電之旅！</p>
+							</div>
+						</div>
+					</div>
+				</header>
+			</template>
+
+			<template id="hero-map">
+				<header class="hero">
+					<!-- 地圖：圓點由 js/styles/map.js 畫在 canvas 上。left、right、top 是佔地圖寬高的百分之幾 -->
+					<div class="map" aria-hidden="true">
+						<canvas class="map-dots"></canvas>
+						<!-- 手機版的地圖小，不放經緯線，山只留雪山 -->
+						<div class="d-none d-lg-block">
+							<span class="map-lon" style="left: 9.3%">東經 120°</span>
+							<span class="map-lon" style="left: 46.3%">東經 121°</span>
+							<span class="map-lon" style="left: 83.3%">東經 122°</span>
+							<span class="map-lat" style="top: 24.5%">北緯 25°</span>
+							<span class="map-lat" style="top: 69%">北緯 24°</span>
+							<span class="map-peak" style="right: 32.5%; top: 16.7%">七星山 1120 ▲</span>
+							<span class="map-peak" style="left: 61.7%; top: 52.8%">▲ 南湖大山 3742</span>
+							<span class="map-peak" style="left: 55.5%; top: 62.4%">▲ 合歡山 3417</span>
+							<span class="map-peak" style="left: 43.8%; top: 92.2%">▲ 玉山 3952</span>
+						</div>
+						<span class="map-peak" style="right: 44.4%; top: 51.8%">雪山 3886 ▲</span>
+						<span class="map-city" style="left: 77.5%; top: 16.4%">基隆</span>
+						<span class="map-city" style="left: 61.9%; top: 20%">台北</span>
+						<span class="map-city" style="left: 53.8%; top: 23.3%">桃園</span>
+						<span class="map-city" style="left: 77.1%; top: 35.7%">宜蘭</span>
+						<span class="map-city" style="left: 41.2%; top: 32.2%">新竹</span>
+						<span class="map-city" style="left: 35.9%; top: 43.1%">苗栗</span>
+						<span class="map-city" style="left: 30.4%; top: 61.4%">台中</span>
+						<span class="map-city" style="left: 26.2%; top: 68%">彰化</span>
+						<span class="map-city" style="left: 33%; top: 74.2%">南投</span>
+						<div class="map-flag"></div>
+					</div>
+					<div class="container py-4 py-lg-5">
+						<div class="row">
+							<div class="col-lg-5">
+								<div class="form-place">
+									<h1>今天<br class="d-lg-none" />去哪玩？</h1>
+									<p class="lead mb-4">來吧！今天讓我來決定去哪玩！不用多想，來趟心靈充電之旅！</p>
+								</div>
+								<!-- 地圖上圓點的顏色 -->
+								<ul class="map-legend list-unstyled" aria-hidden="true">
+									<li data-type="nature">山海自然</li>
+									<li data-type="food">老街商圈</li>
+									<li data-type="museum">展館藝文</li>
+									<li data-type="family">樂園農場</li>
+									<li data-type="culture">古蹟廟宇</li>
+									<li data-type="leisure">公園休閒</li>
+								</ul>
 							</div>
 						</div>
 					</div>
@@ -271,6 +324,8 @@
 							<dd><a href="https://data.gov.tw/dataset/7779">交通部觀光署「餐飲－觀光資訊資料庫」</a>（政府資料開放授權條款第 1 版），經本站篩選、分類與節錄。照片直接連到客家委員會與縣市政府的網站。</dd>
 							<dt>車程</dt>
 							<dd><a href="https://project-osrm.org/">OSRM</a>，地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）</dd>
+							<dt>地形</dt>
+							<dd><a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles（AWS 開放資料）</a>，用在「登山地圖」風格。高度資料來自美國地質調查所 SRTM、GMTED2010 與 NOAA ETOPO1，等高線由本站繪製。</dd>
 							<dt>天氣</dt>
 							<dd><a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）</dd>
 						</dl>
@@ -294,6 +349,7 @@
 		<script src="./js/carousel.js?v=3"></script>
 		<script src="./js/animation.js?v=3"></script>
 		<script src="./js/styles/platform.js"></script>
+		<script src="./js/styles/map.js"></script>
 		<script src="./js/main.js?v=3"></script>
 	</body>
 </html>

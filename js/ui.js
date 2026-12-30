@@ -320,6 +320,7 @@ function createSpotCard(spot, mode) {
 		top,
 		createNameEl(spot),
 		createPlaceEl(spot),
+		createEl('p', 'spot-coord', `北緯 ${spot.lat.toFixed(4)}°　東經 ${spot.lon.toFixed(4)}°`), // 登山地圖風格才會顯示
 		createFactsEl(spot),
 		isClosedToday(spot) ? '' : createHoursEl(spot), // 公休已經寫在照片上了
 		createEl('p', 'mb-2', spot.description || '官方尚未提供介紹。'),

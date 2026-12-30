@@ -121,6 +121,15 @@ section {
 	text-shadow: 0 0 0.5em #ffb300;
 }
 
+/* 登山地圖：綠底，上面有等高線 */
+.style-tab[data-style='map'] {
+	background: repeating-radial-gradient(ellipse at 85% 130%, #ffffff33 0 1px, transparent 1.5px 0.45rem), #2b5d3c;
+	color: #fff;
+	font-family: 'LXGW WenKai TC', serif;
+	font-size: 1.15rem;
+	font-weight: 700;
+}
+
 /* 平常是空的，風格讀不到時才有文字 */
 .style-status {
 	margin: 0;
@@ -501,6 +510,11 @@ section {
 	padding: 0.5rem 0.75rem;
 	font-size: 0.9rem;
 	white-space: normal;
+}
+
+/* 經緯度：只有登山地圖風格會顯示 */
+.spot-coord {
+	display: none;
 }
 
 /* 精選輪播：延續首屏的紙張底色，照片滿版 */

@@ -59,6 +59,7 @@ function updateHours() {
 
 function updateSpots() {
 	renderSpots(sortByWeather(getFilteredSpots()), visibleCount, getTravelMode())
+	runEffect('listed')
 }
 
 // 打亂順序：給每個景點一個隨機數字，再依數字排序

@@ -1,0 +1,486 @@
+/* 登山地圖：真實地形的等高線和海岸線、楷體、登山布條、紅色路線 */
+@import url('https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@400;700&display=swap');
+
+:root {
+	--brand: #2b5d3c;
+	--brand-dark: #1c3f2a;
+	--accent: #c62f22;
+	--ink: #1f2f25;
+	--mist: #e6efd8;
+	--paper: #f4f7ea;
+	--nature: #2c7a3d;
+	--food: #c2401c;
+	--museum: #2a5fae;
+	--family: #96600a;
+	--culture: #8c2f6e;
+	--leisure: #0d7480;
+	--sea: #c9e2ec;
+	--sea-text: #24617d; /* 經緯度的字和線 */
+	--title-font: 'LXGW WenKai TC', 'DFKai-SB', serif; /* 楷體 */
+	--number-font: 'B612', 'Noto Sans TC', sans-serif;
+	/* Bootstrap 的按鈕、輸入框、標籤和視窗都用這三個圓角，一起改小 */
+	--bs-border-radius: 0.2rem;
+	--bs-border-radius-sm: 0.2rem;
+	--bs-border-radius-lg: 0.2rem;
+}
+
+body {
+	font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+}
+
+.site-nav {
+	border-bottom: 2px solid var(--ink);
+}
+
+.site-nav .navbar-brand {
+	color: var(--ink);
+	font-family: var(--title-font);
+	font-size: clamp(1.4rem, 6vw, 1.75rem);
+}
+
+.site-nav .navbar-brand i {
+	color: var(--accent);
+	font-size: 0.8em;
+}
+
+.site-nav .nav-link {
+	color: var(--ink);
+}
+
+/* 首屏：地圖靠右，標題寫在台灣海峽上。--map 是地圖的寬度，標題的大小跟著它變 */
+.hero {
+	--map: min(84vw, 34rem);
+	overflow: hidden;
+	padding-bottom: 0.75rem; /* 留給下緣的比例尺 */
+	background: var(--sea);
+}
+
+.hero h1 {
+	min-height: calc(var(--map) * 0.78); /* 手機版的副標和表單從地圖下面開始 */
+	margin-bottom: 0.5rem;
+	font-family: var(--title-font);
+	font-size: calc(var(--map) * 0.14);
+}
+
+.map {
+	position: absolute;
+	top: 0.25rem;
+	right: calc(var(--map) * -0.15); /* 超出畫面右邊一點，左邊的海才夠寫標題 */
+	width: var(--map);
+	aspect-ratio: 983 / 900;
+	background: url('../../images/styles/map-relief.webp') 0 0 / 100% 100%;
+	mask-image: linear-gradient(#000 84%, transparent 94%); /* 下緣淡出成海的顏色 */
+}
+
+.map-dots {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+/* 地圖上的字：位置寫在 HTML，是佔地圖寬高的百分之幾；字的外圍有白光，疊在圓點上才看得清楚 */
+.map span {
+	position: absolute;
+	font-size: 0.8rem;
+	font-weight: 700;
+	line-height: 1;
+	white-space: nowrap;
+	text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 4px #fff, 0 0 4px #fff;
+}
+
+.map-city {
+	translate: -50% -50%;
+}
+
+.map-peak {
+	color: #6b3512;
+	translate: 0 -50%;
+}
+
+/* 經緯線：上面有字的虛線 */
+.map .map-lon,
+.map .map-lat {
+	padding: 0.4rem;
+	color: var(--sea-text);
+	font-weight: 400;
+}
+
+.map-lon {
+	height: 100%;
+	border-left: 1px dashed #24617d80;
+}
+
+.map-lat {
+	right: 0;
+	left: 9.3%;
+	border-bottom: 1px dashed #24617d80;
+	text-align: right;
+	translate: 0 -100%;
+}
+
+/* 抽到的景點：插一支旗子，位置 --x、--y 由 map.js 設定。元素本身是旗面，::before 是旗桿，::after 是底部的圓點 */
+.map-flag {
+	--pole: 0.9rem; /* 旗面下面的旗桿多長 */
+	position: absolute;
+	top: var(--y);
+	left: var(--x);
+	width: 1.3rem;
+	height: 0.9rem;
+	background: var(--accent);
+	color: #fff;
+	font-size: 0; /* 手機版的地圖小，只插旗子，名字看按鈕下面那行字 */
+	translate: 0 calc(-100% - var(--pole));
+}
+
+.map-flag:empty {
+	display: none; /* 還沒抽籤 */
+}
+
+.map-flag::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: calc(var(--pole) * -1);
+	left: 0;
+	border-left: 3px solid var(--ink);
+}
+
+.map-flag::after {
+	content: '';
+	position: absolute;
+	bottom: calc((var(--pole) + 0.4rem) * -1);
+	left: -0.3rem;
+	width: 0.8rem;
+	height: 0.8rem;
+	border: 2px solid #fff;
+	border-radius: 50%;
+	background: var(--accent);
+	box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* 圓點的顏色 */
+.map-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.9rem;
+	margin: 1.1rem 0 0;
+	font-size: 0.9rem;
+}
+
+.map-legend li::before {
+	content: '';
+	display: inline-block;
+	width: 0.7rem;
+	height: 0.7rem;
+	margin-right: 0.3rem;
+	border-radius: 50%;
+	background: var(--type-color);
+	box-shadow: 0 0 0 1.5px #fff;
+}
+
+/* 平板：海夠寬，副標也寫在標題下面 */
+@media (min-width: 576px) and (max-width: 991.98px) {
+	.hero h1 {
+		min-height: 0;
+	}
+
+	.hero .lead {
+		width: min(15em, 45vw);
+		min-height: calc(var(--map) * 0.5);
+	}
+}
+
+/* 電腦：地圖和首屏一樣高 */
+@media (min-width: 992px) {
+	.hero {
+		display: flex;
+		align-items: center;
+		min-height: clamp(45rem, 100svh - var(--bar) - 4.375rem, 66rem); /* 扣掉頁籤列和導覽列，剛好一個畫面 */
+	}
+
+	.hero h1 {
+		min-height: 0;
+		font-size: min(7vw, 6.5rem);
+	}
+
+	.map {
+		inset: 0 0 0 auto;
+		width: auto;
+		mask-image: none;
+	}
+
+	.map span {
+		font-size: 0.95rem;
+	}
+
+	.map .map-peak,
+	.map .map-lon,
+	.map .map-lat {
+		font-size: 0.8rem;
+	}
+
+	.map-flag {
+		--pole: 1.75rem;
+		width: max-content;
+		max-width: min(14rem, 99% - var(--x)); /* 靠東邊的景點，名字會換行，不會超出畫面 */
+		height: auto;
+		padding: 0.35rem 0.7rem;
+		font-size: 1rem;
+		font-weight: 700;
+	}
+}
+
+/* 比例尺：黑白相間的一格一格，放在首屏下緣和頁尾上緣 */
+.hero::after,
+.site-footer::before {
+	content: '';
+	display: block;
+	height: 0.75rem;
+	border-block: 2px solid var(--ink);
+	background: repeating-linear-gradient(90deg, var(--ink) 0 4rem, #fff 4rem 8rem);
+}
+
+.hero::after {
+	position: absolute;
+	inset: auto 0 0;
+}
+
+/* 地圖的雙線外框：表單和輪播的車票 */
+.plan-panel,
+.featured .ticket {
+	border: 2px solid var(--ink);
+	border-radius: 0;
+	outline: 1px solid var(--ink);
+	outline-offset: 3px;
+	box-shadow: 0 0 0 4px #fff;
+}
+
+.btn-accent {
+	--bs-btn-color: #fff;
+	--bs-btn-hover-bg: #a3241a;
+	--bs-btn-hover-border-color: #a3241a;
+	--bs-btn-hover-color: #fff;
+	--bs-btn-active-bg: #8a1c13;
+	--bs-btn-active-border-color: #8a1c13;
+	--bs-btn-active-color: #fff;
+}
+
+.btn-outline-secondary {
+	--bs-btn-color: #4c5f52;
+	--bs-btn-border-color: #4c5f52;
+}
+
+.form-control,
+.form-select {
+	border-color: #7f9584;
+}
+
+/* 各區標題：前面是地圖上的三角點符號 */
+.section-title {
+	padding-left: 1.35em;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'%3E%3Cpath d='M20 4 36 32H4z' fill='%23fff' stroke='%23c62f22' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='23' r='3.6' fill='%23c62f22'/%3E%3C/svg%3E") 0 50% / 1em no-repeat;
+	color: var(--ink);
+	font-family: var(--title-font);
+	font-size: clamp(2.1rem, 4.2vw, 2.8rem);
+}
+
+/* 車票：精選、景點和行程共用 */
+.ticket {
+	border: 1px solid #8ea392;
+	background: #fff;
+}
+
+.ticket-info,
+.ticket-wide .ticket-info {
+	padding: 1.1rem 1.25rem 0.5rem;
+}
+
+.ticket-stub,
+.ticket-wide .ticket-stub {
+	padding: 0.5rem 1.25rem 1.25rem;
+}
+
+.ticket-name {
+	font-family: var(--title-font);
+	font-size: 1.75rem;
+	line-height: 1.2;
+}
+
+.ticket-facts {
+	gap: 0;
+	border: 1px solid #b9c8bb;
+	background: var(--paper);
+}
+
+.ticket-facts > div {
+	flex: auto;
+	padding: 0.45rem 0.7rem;
+}
+
+.ticket-facts > div + div {
+	border-left: 1px solid #b9c8bb;
+}
+
+.ticket-facts dd {
+	font-family: var(--number-font);
+	font-size: 1.1rem;
+}
+
+.spot-badge,
+.tag-award {
+	background: var(--ink);
+	color: #fff;
+}
+
+/* 景點卡片：類型寫在登山布條上，綁在照片的右上角 */
+.spot-card .spot-type {
+	position: absolute;
+	z-index: 1;
+	top: -0.35rem;
+	right: 1rem;
+	padding: 0.9rem 0.4rem 1.1rem;
+	background: linear-gradient(#0003, transparent 0.9rem), var(--type-color);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 0.6rem), 0 100%); /* 下緣剪成燕尾 */
+	color: #fff;
+	font-size: 1.05rem;
+	letter-spacing: 0.12em;
+	writing-mode: vertical-rl; /* 字由上往下排 */
+}
+
+.spot-card .spot-type i {
+	display: none;
+}
+
+/* 照片和說明框都是方角，和地圖的外框一致 */
+.spot-card .spot-photo,
+.day-trip-stop .spot-photo,
+.restaurant .spot-photo,
+.day-trip-lunch,
+.restaurants,
+.empty-box {
+	border-radius: 0;
+}
+
+/* 經緯度：平常是藏起來的，只有這種風格會顯示 */
+.spot-coord {
+	display: block;
+	margin: -0.35rem 0 0.75rem;
+	color: var(--sea-text);
+	font-family: var(--number-font);
+	font-size: 0.85rem;
+}
+
+/* 精選輪播：等高線底紋（圖是白底，multiply 會把白色換成底色），下面是紅色的登山路線 */
+.featured {
+	background: url('../../images/styles/map-contour.webp') 50% 0 / max(100%, 1624px) var(--mist);
+	background-blend-mode: multiply;
+}
+
+.featured .ticket-name {
+	font-size: clamp(2.1rem, 3.8vw, 3.1rem);
+}
+
+/* 布條改成橫的，從車票左邊伸出來 */
+.featured .spot-type {
+	width: fit-content;
+	margin: 0 0 0.5rem -1.25rem;
+	padding: 0.2rem 1.4rem 0.2rem 1.25rem;
+	background: var(--type-color);
+	clip-path: polygon(0 0, 100% 0, calc(100% - 0.6rem) 50%, 100% 100%, 0 100%);
+	color: #fff;
+}
+
+.featured-route {
+	--rail: 74%;
+	background: repeating-linear-gradient(90deg, var(--accent) 0 1rem, transparent 1rem 1.5rem) 0 var(--rail) / 100% 4px no-repeat, #fffc;
+}
+
+.featured-stops {
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'%3E%3Cpath d='M20 4 36 32H4z' fill='%23fff' stroke='%231f2f25' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='23' r='3' fill='%231f2f25'/%3E%3C/svg%3E") 0 calc(var(--rail) + 0.35rem) / calc(100% / var(--stops)) 1.5rem repeat-x;
+}
+
+/* 目前的位置：小火車換成旗子 */
+.featured-train {
+	width: 2.5rem;
+	aspect-ratio: 40 / 56;
+	translate: -8% 0;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 56'%3E%3Cpath d='M4 2v54' stroke='%231f2f25' stroke-width='4'/%3E%3Cpath d='M6 3h32l-8 10 8 10H6z' fill='%23c62f22' stroke='%231f2f25' stroke-width='2'/%3E%3C/svg%3E") 0 100% / contain no-repeat;
+}
+
+/* 景點列表：底紋比較淡，往下慢慢消失 */
+.spots {
+	background: linear-gradient(#fdfdf8a8, #fdfdf8 60rem), url('../../images/styles/map-contour.webp') 50% 0 / max(100%, 1624px) no-repeat;
+}
+
+/* 我的行程：攤開的地圖，看得到摺痕 */
+.trips {
+	background: var(--sea);
+}
+
+.trip-card {
+	border: 0;
+	background: linear-gradient(90deg, #fff 25%, #eef3e4 0 25.4%, #f8faf3 28% 50%, #fff 0 75%, #eef3e4 0 75.4%, #f8faf3 78%);
+	box-shadow: 0 0.15rem 0.5rem #1f2f2533;
+}
+
+.trip-card .ticket-name {
+	margin-bottom: 1rem;
+}
+
+/* 每一站：紅色的虛線路線，圓圈裡是第幾站（用 CSS 的計數器算） */
+.trip-card ol {
+	counter-reset: stop;
+}
+
+.trip-stop {
+	padding-left: 2.4rem;
+	counter-increment: stop;
+}
+
+.trip-stop::before {
+	content: counter(stop);
+	top: 0;
+	width: 1.6rem;
+	height: 1.6rem;
+	border: 2px solid var(--accent);
+	background: #fff;
+	color: var(--accent);
+	font: 700 0.85rem / 1.4rem var(--number-font);
+	text-align: center;
+}
+
+.trip-stop:not(:last-child)::after {
+	top: 1.6rem;
+	bottom: 0;
+	left: calc(0.8rem - 1.5px);
+	border-left: 3px dashed var(--accent);
+}
+
+.trip-stamp:hover {
+	background-color: var(--sea);
+}
+
+@media (min-width: 576px) {
+	.featured .ticket-stub {
+		padding: 1.25rem;
+	}
+}
+
+/* 一日遊面板：和行程用同一種路線 */
+.day-trip .offcanvas-title {
+	font-family: var(--title-font);
+	font-size: 2rem;
+}
+
+.day-trip-number {
+	border: 2px solid var(--accent);
+	background: #fff;
+	color: var(--accent);
+	font-family: var(--number-font);
+	line-height: calc(2rem - 4px);
+}
+
+.day-trip-stop:not(:last-child)::before {
+	border-left: 3px dashed var(--accent);
+}
