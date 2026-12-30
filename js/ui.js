@@ -94,7 +94,7 @@ function showLoading() {
 // 狀態二：查無資料
 function showEmpty() {
 	clearSpots()
-	spotStatusEl.append(createEl('div', 'alert alert-secondary mb-0', '查無資料，找不到符合條件的景點。請換個關鍵字、地區或類型，或按「清除條件」重新找。'))
+	spotStatusEl.append(createEl('p', 'empty-box p-4 mb-0', '查無資料，找不到符合條件的景點。請換個關鍵字、地區或類型，或按「清除條件」重新找。'))
 }
 
 // 狀態三：連線失敗，附上重新載入按鈕
@@ -210,13 +210,11 @@ function createBadgeEl(text, icon, level) {
 	return badge
 }
 
-// 建議停留多久；visit 是一日遊安排的時間，有給時會多顯示幾點抵達，景點卡片不用給
+// 一日遊的抵達和停留時間；visit 是安排好的時間，開放時間比較短時會提早結束
 // stayGuess 是查不到資料，依景點類型和規模估計的，要標示出來
 function createStayEl(spot, visit) {
 	const stayEl = createEl('p', 'small mb-2')
-	const arrival = visit ? `約 ${formatTime(visit.start)} 抵達・` : ''
-	const minutes = visit ? visit.end - visit.start : spot.stay // 開放時間比較短時，一日遊會提早結束
-	stayEl.append(createIcon('bi-hourglass-split'), ` ${arrival}停留約 ${formatDuration(minutes)}`)
+	stayEl.append(createIcon('bi-hourglass-split'), ` 約 ${formatTime(visit.start)} 抵達・停留約 ${formatDuration(visit.end - visit.start)}`)
 	if (spot.stayGuess) stayEl.append(createEl('span', 'text-nowrap', '（估計）'))
 	return stayEl
 }
@@ -269,43 +267,73 @@ function createPlanBtn(spot, className) {
 	return planBtn
 }
 
-function createSpotCard(spot, mode) {
-	const col = createEl('div', 'col-sm-6 col-lg-4')
-	const card = createEl('article', 'card spot-card h-100')
-	card.dataset.type = spot.type
-	const body = createEl('div', 'card-body d-flex flex-column')
+// 車票：景點卡片和精選輪播共用。上面是資訊，虛線下面（輪播是右邊）的票根放按鈕
+function createTicketEl(infoItems, buttons) {
+	const ticket = createEl('article', 'ticket')
+	const info = createEl('div', 'ticket-info')
+	info.append(...infoItems)
+	const stub = createEl('div', 'ticket-stub')
+	stub.append(...buttons)
+	ticket.append(info, stub)
+	return ticket
+}
 
-	const top = createEl('div', 'd-flex justify-content-between align-items-start gap-2 mb-2')
+// 這天適不適合去：當天公休，或天氣的推薦等級；有官方公告或還沒讀到天氣時不顯示
+function createVerdictEl(spot) {
+	if (isClosedToday(spot)) return createBadgeEl(`${spot.today.dayName}公休`, 'bi-door-closed-fill', 'bad')
+	const level = spot.weather?.level
+	return level ? createBadgeEl(WEATHER_LEVELS[level].label, WEATHER_LEVELS[level].icon, level) : ''
+}
+
+// 車票上的欄位：小字是名稱，大字是數值；還沒讀到天氣時只有停留時間
+function createFactsEl({ weather, stay, stayGuess }) {
+	const facts = createEl('dl', 'ticket-facts')
+	const addFact = (name, value) => {
+		const fact = createEl('div')
+		fact.append(createEl('dt', '', name), createEl('dd', '', value))
+		facts.append(fact)
+	}
+	if (weather) {
+		addFact('降雨機率', `${weather.rain}%`)
+		addFact('最高溫', `${Math.round(weather.temp)}°C`)
+	}
+	addFact(stayGuess ? '停留（估計）' : '停留', formatDuration(stay))
+	return facts
+}
+
+function createSpotCard(spot, mode) {
+	const top = createEl('div', 'd-flex flex-wrap justify-content-between align-items-center gap-2')
 	top.append(createTypeEl(spot))
 	if (spot.featured) top.append(createEl('span', 'badge spot-badge', '精選'))
 
-	const route = createRouteLink('btn btn-outline-brand', '怎麼去', mode, getRouteUrl([spot], mode), `${spot.name}的${MODE_NAMES[mode]}路線`)
-
-	body.append(
+	const infoItems = [
 		top,
-		createEl('h3', 'h5 card-title fw-bold', spot.name),
+		createEl('h3', 'ticket-name', spot.name),
 		createPlaceEl(spot),
-		createWeatherEl(spot),
-		createHoursEl(spot),
-		createStayEl(spot),
-		createEl('p', 'card-text', spot.description || '官方尚未提供介紹。'),
-	)
+		createFactsEl(spot),
+		isClosedToday(spot) ? '' : createHoursEl(spot), // 公休已經寫在照片上了
+		createEl('p', 'mb-2', spot.description || '官方尚未提供介紹。'),
+	]
 	// 官方公告（例如暫停開放）要讓使用者出發前看到
-	if (spot.notice) body.append(createNoticeEl(spot))
+	if (spot.notice) infoItems.push(createNoticeEl(spot))
 
-	const actions = createEl('div', 'd-flex flex-wrap gap-2 mt-auto')
+	const buttons = [createRouteLink('btn btn-outline-brand', '怎麼去', mode, getRouteUrl([spot], mode), `${spot.name}的${MODE_NAMES[mode]}路線`)]
 	// 要搭船的離島等景點不排一日遊，改成說明原因
 	if (spot.noTrip) {
-		const reason = createEl('p', 'text-body-secondary small')
+		const reason = createEl('p', 'text-body-secondary small mb-2')
 		reason.append(createIcon('bi-info-circle'), ` 不排入一日遊：${spot.noTrip}`)
-		body.append(reason)
+		infoItems.push(reason)
 	} else {
-		actions.append(createPlanBtn(spot, 'btn btn-brand'))
+		buttons.unshift(createPlanBtn(spot, 'btn btn-accent')) // 排在最前面
 	}
-	actions.append(route)
-	body.append(actions)
-	card.append(createPhotoEl(spot, SPOT_TYPES[spot.type].icon), body)
-	col.append(card)
+
+	const ticket = createTicketEl(infoItems, buttons)
+	ticket.classList.add('spot-card', 'h-100')
+	ticket.dataset.type = spot.type
+	ticket.prepend(createPhotoEl(spot, SPOT_TYPES[spot.type].icon))
+	ticket.append(createVerdictEl(spot)) // 放在名稱後面，螢幕閱讀器才知道是在說哪個景點；畫面上用 CSS 移到照片上
+	const col = createEl('div', 'col-sm-6 col-lg-4')
+	col.append(ticket)
 	return col
 }
 
@@ -603,7 +631,7 @@ function createTripCard(trip) {
 function renderTrips(trips) {
 	if (trips.length === 0) {
 		const empty = createEl('div', 'col-12')
-		empty.append(createEl('p', 'trip-empty p-4 mb-0', '還沒有行程。排好一日遊後，按「加入行程」就會放在這裡。'))
+		empty.append(createEl('p', 'empty-box p-4 mb-0', '還沒有行程。排好一日遊後，按「加入行程」就會放在這裡。'))
 		tripListEl.replaceChildren(empty)
 		return
 	}

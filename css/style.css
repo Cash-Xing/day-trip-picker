@@ -177,12 +177,6 @@ section,
 	outline-offset: 2px;
 }
 
-/* 景點卡片 */
-.spot-card {
-	overflow: hidden;
-	border-color: #d5e2df;
-}
-
 /* 景點照片：先固定比例，照片載入時版面才不會跳動；底層的類型圖示在沒有照片時顯示 */
 .spot-photo {
 	position: relative;
@@ -202,6 +196,108 @@ section,
 	object-fit: cover;
 }
 
+/* 車票：景點卡片和精選輪播共用。上面是資訊，虛線下面的票根放按鈕 */
+.ticket {
+	display: flex;
+	flex-direction: column;
+}
+
+/* 撕線兩端的缺口：資訊和票根各挖掉相鄰的角，合起來就是半圓。
+   mask 圖上 transparent 的地方會變透明，這裡是一個圓，圓心離左邊 0.6rem；
+   整張圖往左移 0.6rem，圓心就在左邊的角上，右邊空出來的由重複的下一張補上，剛好是另一個角 */
+.ticket-info,
+.ticket-stub {
+	background: #fff;
+	mask: radial-gradient(circle at var(--notch), transparent 0.6rem, #000 calc(0.6rem + 1px)) -0.6rem 0 repeat-x;
+}
+
+.ticket-info {
+	--notch: 0.6rem 100%; /* 圓心在下緣 */
+	flex: 1; /* 同一排的車票一樣高，票根都對齊在最下面 */
+	padding: 1.25rem 1.25rem 0.75rem;
+}
+
+.ticket-stub {
+	--notch: 0.6rem 0; /* 圓心在上緣 */
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.5rem;
+	margin-top: -1px; /* 和資訊重疊一點，螢幕縮放 125% 時中間才不會透出一條細縫 */
+	padding: 1.125rem 1.25rem;
+	border-top: 2px dashed #b9c9c5;
+	border-radius: 0 0 0.5rem 0.5rem;
+}
+
+/* 按鈕平分票根的寬度；內距小一點，卡片很窄時兩個按鈕還是放得進同一排 */
+.ticket-stub .btn {
+	--bs-btn-padding-x: 0.5rem;
+	flex: auto;
+	white-space: nowrap;
+}
+
+.ticket-name {
+	margin: 0.25rem 0 0.5rem;
+	font-size: 1.4rem;
+	font-weight: 700;
+	line-height: 1.25;
+	text-wrap: balance;
+}
+
+/* 車票上的欄位：小字是名稱，大字是數值 */
+.ticket-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1.5rem;
+	margin: 0.75rem 0;
+}
+
+.ticket-facts dt {
+	color: var(--bs-secondary-color);
+	font-size: 0.8rem;
+	font-weight: 400;
+}
+
+.ticket-facts dd {
+	margin: 0;
+	font-size: 1.2rem;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+/* 找不到景點、還沒有行程時的說明 */
+.empty-box {
+	background: #fff;
+	border: 1px dashed #8fb0aa;
+	border-radius: 0.5rem;
+}
+
+/* 景點列表：延續首屏的紙張底色，白色車票和缺口才看得出來 */
+.spots {
+	background: var(--paper);
+}
+
+.spot-card {
+	position: relative;
+}
+
+.spot-card .spot-photo {
+	overflow: hidden;
+	border-radius: 0.5rem 0.5rem 0 0;
+	aspect-ratio: 16 / 9; /* 矮一點，手機才不用一直捲 */
+}
+
+/* 這天適不適合去的標籤：移到照片左上角；使用者把字放得很大時可以換行，不會超出卡片 */
+.spot-card > .badge {
+	position: absolute;
+	top: 0.75rem;
+	left: 0.75rem;
+	max-width: calc(100% - 1.5rem);
+	padding: 0.5rem 0.75rem;
+	font-size: 0.9rem;
+	white-space: normal;
+}
+
 /* 精選輪播：延續首屏的紙張底色，照片滿版 */
 .featured {
 	background: var(--paper);
@@ -216,43 +312,23 @@ section,
 	aspect-ratio: 4 / 3;
 }
 
-/* 車票：手機版接在照片下面，蓋住照片一小段；虛線是撕線，下面是放按鈕的票根 */
-.ticket {
-	--cut: calc(100% - 5rem); /* 撕線的位置，5rem 是票根的高度 */
-	--notch-1: 0 var(--cut);
-	--notch-2: 100% var(--cut);
+/* 輪播的車票：字比較大；手機版接在照片下面，蓋住照片一小段 */
+.featured .ticket {
 	position: relative;
-	display: flex;
-	flex-direction: column;
 	margin-top: -2.5rem;
-	border-radius: 0.5rem;
-	background: #fff;
-	/* 在撕線的兩端各挖掉一個半圓：transparent 的地方會變透明 */
-	mask:
-		radial-gradient(circle at var(--notch-1), transparent 0.6rem, #000 calc(0.6rem + 1px)),
-		radial-gradient(circle at var(--notch-2), transparent 0.6rem, #000 calc(0.6rem + 1px));
-	mask-composite: intersect;
 }
 
-.ticket-info {
-	flex: 1;
-	padding: 1.25rem 1.5rem 0.75rem;
+.featured .ticket-info {
+	padding-inline: 1.5rem;
+	border-radius: 0.5rem 0.5rem 0 0;
 }
 
-.ticket-name {
-	margin: 0.25rem 0 0.5rem;
+.featured .ticket-stub {
+	padding-inline: 1.5rem;
+}
+
+.featured .ticket-name {
 	font-size: clamp(1.6rem, 3vw, 2.25rem);
-	font-weight: 700;
-	line-height: 1.25;
-	text-wrap: balance;
-}
-
-.ticket-stub {
-	display: grid;
-	align-items: center;
-	height: 5rem;
-	padding: 0 1.5rem;
-	border-top: 2px dashed #b9c9c5;
 }
 
 /* 路線：滿版的虛線鐵軌，一個圓圈是一站。--stops 是有幾站、--stop 是停在第幾站（從 0 開始），由 carousel.js 設定 */
@@ -293,25 +369,37 @@ section,
 		inset: auto 0 2.5rem;
 	}
 
-	.ticket {
-		--cut: calc(100% - 11rem); /* 11rem 是票根的寬度 */
-		--notch-1: var(--cut) 0;
-		--notch-2: var(--cut) 100%;
+	.featured .ticket {
 		flex-direction: row;
 		width: fit-content;
 		max-width: 38rem;
 		margin-top: 0;
 	}
 
-	.ticket-name {
-		max-width: 9em; /* 名稱太長就換行，車票才不會蓋住太多照片 */
+	/* 撕線變成直的，缺口改到上下兩端 */
+	.featured .ticket-info,
+	.featured .ticket-stub {
+		mask-position: 0 -0.6rem;
+		mask-repeat: repeat-y;
 	}
 
-	.ticket-stub {
+	.featured .ticket-info {
+		--notch: 100% 0.6rem; /* 圓心在右緣 */
+		border-radius: 0.5rem 0 0 0.5rem;
+	}
+
+	.featured .ticket-stub {
+		--notch: 0 0.6rem; /* 圓心在左緣 */
+		flex: none;
 		width: 11rem;
-		height: auto;
+		margin: 0 0 0 -1px;
 		border-top: 0;
 		border-left: 2px dashed #b9c9c5;
+		border-radius: 0 0.5rem 0.5rem 0;
+	}
+
+	.featured .ticket-name {
+		max-width: 9em; /* 名稱太長就換行，車票才不會蓋住太多照片 */
 	}
 
 	.featured-stops {
@@ -503,12 +591,6 @@ section,
 /* 我的行程 */
 .trips {
 	background: var(--mist);
-}
-
-.trip-empty {
-	background: #fff;
-	border: 1px dashed #8fb0aa;
-	border-radius: 0.5rem;
 }
 
 .trip-card {

@@ -40,14 +40,9 @@ function createFeaturedSlide(spot) {
 	const photo = createPhotoEl(spot, SPOT_TYPES[spot.type].icon)
 	photo.dataset.swiperParallax = '30%' // 照片比車票移動得慢，像車窗外的風景
 
-	const info = createEl('div', 'ticket-info')
-	info.append(createTypeEl(spot), createEl('h3', 'ticket-name', spot.name), createPlaceEl(spot), createWeatherEl(spot))
-	const stub = createEl('div', 'ticket-stub')
-	stub.append(createPlanBtn(spot, 'btn btn-accent'))
-	const ticket = createEl('article', 'ticket')
-	ticket.append(info, stub)
 	const container = createEl('div', 'container')
-	container.append(ticket)
+	const infoItems = [createTypeEl(spot), createEl('h3', 'ticket-name', spot.name), createPlaceEl(spot), createWeatherEl(spot)]
+	container.append(createTicketEl(infoItems, [createPlanBtn(spot, 'btn btn-accent')]))
 
 	slide.append(photo, container)
 	return slide
