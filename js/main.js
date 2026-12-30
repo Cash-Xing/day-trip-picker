@@ -87,7 +87,7 @@ async function init() {
 	showLoading()
 	try {
 		spots = await getSpots()
-		featuredSpots = shuffle(spots.filter((spot) => spot.featured))
+		featuredSpots = shuffle(spots.filter((spot) => spot.featured && spot.image)) // 輪播是滿版的，只放有照片的
 		updateHours()
 		updateSpots()
 	} catch (err) {

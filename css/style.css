@@ -183,16 +183,6 @@ section,
 	border-color: #d5e2df;
 }
 
-/* 精選輪播：延續首屏的紙張底色；固定卡片寬度，右邊會露出下一張的一部分（寬螢幕改由 carousel.js 設定放 4 張） */
-.featured {
-	background: var(--paper);
-}
-
-.featured .swiper-slide {
-	width: min(17rem, 78%);
-	height: auto; /* 每張卡片一樣高 */
-}
-
 /* 景點照片：先固定比例，照片載入時版面才不會跳動；底層的類型圖示在沒有照片時顯示 */
 .spot-photo {
 	position: relative;
@@ -210,6 +200,127 @@ section,
 	width: 100%;
 	height: 100%;
 	object-fit: cover;
+}
+
+/* 精選輪播：延續首屏的紙張底色，照片滿版 */
+.featured {
+	background: var(--paper);
+}
+
+.featured .swiper-slide {
+	height: auto; /* 每張一樣高 */
+	overflow: hidden; /* 照片移動得比較慢，超出去的部分不要蓋到隔壁那張 */
+}
+
+.featured .spot-photo {
+	aspect-ratio: 4 / 3;
+}
+
+/* 車票：手機版接在照片下面，蓋住照片一小段；虛線是撕線，下面是放按鈕的票根 */
+.ticket {
+	--cut: calc(100% - 5rem); /* 撕線的位置，5rem 是票根的高度 */
+	--notch-1: 0 var(--cut);
+	--notch-2: 100% var(--cut);
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	margin-top: -2.5rem;
+	border-radius: 0.5rem;
+	background: #fff;
+	/* 在撕線的兩端各挖掉一個半圓：transparent 的地方會變透明 */
+	mask:
+		radial-gradient(circle at var(--notch-1), transparent 0.6rem, #000 calc(0.6rem + 1px)),
+		radial-gradient(circle at var(--notch-2), transparent 0.6rem, #000 calc(0.6rem + 1px));
+	mask-composite: intersect;
+}
+
+.ticket-info {
+	flex: 1;
+	padding: 1.25rem 1.5rem 0.75rem;
+}
+
+.ticket-name {
+	margin: 0.25rem 0 0.5rem;
+	font-size: clamp(1.6rem, 3vw, 2.25rem);
+	font-weight: 700;
+	line-height: 1.25;
+	text-wrap: balance;
+}
+
+.ticket-stub {
+	display: grid;
+	align-items: center;
+	height: 5rem;
+	padding: 0 1.5rem;
+	border-top: 2px dashed #b9c9c5;
+}
+
+/* 路線：滿版的虛線鐵軌，一個圓圈是一站。--stops 是有幾站、--stop 是停在第幾站（從 0 開始），由 carousel.js 設定 */
+.featured-route {
+	--rail: 65%; /* 鐵軌的高度 */
+	padding: 0 1.5rem; /* 兩端留空間，火車停在第一站和最後一站時才不會被切掉 */
+	background: repeating-linear-gradient(to right, var(--ink) 0 0.5rem, transparent 0.5rem 0.9rem) 0 var(--rail) / 100% 2px no-repeat;
+}
+
+.featured-stops {
+	position: relative;
+	height: 5rem;
+	background: radial-gradient(circle at 50% var(--rail), var(--paper) 0.25rem, var(--ink) 0.3rem 0.4rem, transparent 0.45rem) 0 0 / calc(100% / var(--stops)) 100%;
+}
+
+/* 小火車：和首屏插畫同一台藍色火車 */
+.featured-train {
+	position: absolute;
+	bottom: calc(100% - var(--rail));
+	left: calc((var(--stop) + 0.5) * 100% / var(--stops)); /* 加 0.5 是因為圓圈畫在每一格的中間 */
+	width: 4rem;
+	aspect-ratio: 120 / 62;
+	translate: -50% 0;
+	background: url('../images/train.svg') center / contain no-repeat;
+	transition: left 0.8s ease-in-out;
+}
+
+/* 寬一點的螢幕（包含手機橫放）：車票橫放在照片左下角，票根移到右邊 */
+@media (min-width: 576px) {
+	/* 高度跟著寬度變，但不超過螢幕高度的 65%，標題、照片和路線才能一次看完 */
+	.featured .spot-photo {
+		height: clamp(20rem, min(60vw, 65svh), 56rem);
+		aspect-ratio: auto;
+	}
+
+	.featured .swiper-slide > .container {
+		position: absolute;
+		inset: auto 0 2.5rem;
+	}
+
+	.ticket {
+		--cut: calc(100% - 11rem); /* 11rem 是票根的寬度 */
+		--notch-1: var(--cut) 0;
+		--notch-2: var(--cut) 100%;
+		flex-direction: row;
+		width: fit-content;
+		max-width: 38rem;
+		margin-top: 0;
+	}
+
+	.ticket-name {
+		max-width: 9em; /* 名稱太長就換行，車票才不會蓋住太多照片 */
+	}
+
+	.ticket-stub {
+		width: 11rem;
+		height: auto;
+		border-top: 0;
+		border-left: 2px dashed #b9c9c5;
+	}
+
+	.featured-stops {
+		height: 6.5rem;
+	}
+
+	.featured-train {
+		width: 6rem;
+	}
 }
 
 /* 依類型換顏色：卡片和一日遊的每一站共用 */
@@ -433,9 +544,13 @@ section,
 	color: inherit;
 }
 
-/* 使用者在系統設定減少動態效果時，關閉平滑捲動 */
+/* 使用者在系統設定減少動態效果時，關閉平滑捲動，小火車也直接出現在下一站 */
 @media (prefers-reduced-motion: reduce) {
 	html {
 		scroll-behavior: auto;
+	}
+
+	.featured-train {
+		transition: none;
 	}
 }

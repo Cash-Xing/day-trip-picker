@@ -69,22 +69,25 @@
 				</div>
 			</header>
 
-			<!-- 精選輪播：讀到景點後才顯示，卡片由 js/carousel.js 產生 -->
-			<section class="featured py-5 d-none" id="featured" aria-labelledby="featuredTitle">
-				<div class="container">
-					<div class="d-flex justify-content-between align-items-end gap-3 mb-3">
-						<div>
-							<h2 class="fw-bold mb-1" id="featuredTitle">精選景點</h2>
-							<p class="mb-0">依出發日期和地區挑選，左右滑動看更多。</p>
-						</div>
-						<div class="d-flex flex-shrink-0 gap-2">
-							<button class="btn btn-outline-brand" type="button" id="featuredPrevBtn"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
-							<button class="btn btn-outline-brand" type="button" id="featuredNextBtn"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-						</div>
+			<!-- 精選輪播：讀到景點後才顯示，照片和車票由 js/carousel.js 產生；照片不放在 container 裡，才會滿版 -->
+			<section class="featured pt-5 d-none" id="featured" aria-labelledby="featuredTitle">
+				<div class="container d-flex justify-content-between align-items-end gap-3 mb-3">
+					<div>
+						<h2 class="fw-bold mb-1" id="featuredTitle">精選景點</h2>
+						<p class="mb-0">依出發日期和地區挑選，會自動換下一個。</p>
 					</div>
-					<div class="swiper" id="featuredSwiper">
-						<div class="swiper-wrapper" id="featuredList"></div>
+					<div class="d-flex flex-shrink-0 gap-2">
+						<button class="btn btn-outline-brand" type="button" id="featuredPlayBtn"></button>
+						<button class="btn btn-outline-brand" type="button" id="featuredPrevBtn"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+						<button class="btn btn-outline-brand" type="button" id="featuredNextBtn"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
 					</div>
+				</div>
+				<div class="swiper" id="featuredSwiper">
+					<div class="swiper-wrapper" id="featuredList"></div>
+				</div>
+				<!-- 路線：一個景點一站，小火車停在目前這一站；只是裝飾，螢幕閱讀器不用念 -->
+				<div class="featured-route" aria-hidden="true">
+					<div class="featured-stops"><span class="featured-train"></span></div>
 				</div>
 			</section>
 
