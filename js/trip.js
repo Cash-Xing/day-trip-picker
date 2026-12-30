@@ -1,4 +1,4 @@
-// 一日遊：計算距離、挑選附近景點與餐廳、排出順序（只負責計算，不處理畫面）
+// 一日遊：挑選附近景點與餐廳、排出順序（只負責計算，不處理畫面）
 const MAX_STOPS = 5 // 一天最多幾站
 const MAX_SAME_TYPE = 2 // 同一種類型最多排幾站
 const NEAR_KM = 10 // 優先推薦的範圍（公里）
@@ -7,15 +7,6 @@ const MIN_GAP_KM = 0.5 // 兩站太近通常是同一個地方，所以至少要
 const FAR_ROAD_M = 1000 // 離道路超過 1 公里的景點，要提醒車子開不到
 const RESTAURANT_KM = 3 // 餐廳最遠找到幾公里
 const RESTAURANT_PAGE_SIZE = 3 // 一批列幾家餐廳
-
-// 兩個景點的直線距離（公里）：地球是圓的，所以用 Haversine 公式計算
-function getDistance(a, b) {
-	const toRad = (degree) => (degree * Math.PI) / 180
-	const dLat = toRad(b.lat - a.lat)
-	const dLon = toRad(b.lon - a.lon)
-	const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2
-	return 2 * 6371 * Math.asin(Math.sqrt(h))
-}
 
 // 列出所有排法，數字是第幾個景點（從 0 開始），例如 [0, 1] 有 [0, 1] 和 [1, 0] 兩種
 function getOrders(indexes) {
