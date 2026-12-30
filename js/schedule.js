@@ -66,9 +66,20 @@ function getVisit(stop, arrival, index, count) {
 	return { start, end, wait, problem }
 }
 
+// 在這一站怎麼吃午餐：before 先吃再進去、inside 在裡面吃、after 玩完接著吃，空字串是到下一站再吃
+// previous 和 next 是前後兩站，沒有時是 undefined
+function getLunch(stop, arrival, end, previous, next) {
+	// 玩 4 小時以上的在裡面吃；爬山會走到太晚的，帶午餐上山
+	if (stop.stay >= LONG_STAY || (stop.hike && end > LUNCH_LATEST)) return 'inside'
+	// 11 點以後才到，而且剛爬完山或會玩到太晚的，先吃再進去
+	if (arrival >= LUNCH_START && (previous?.hike || end > LUNCH_LATEST)) return 'before'
+	// 山上通常沒有餐廳，所以下山後到下一站再吃
+	if (stop.hike && next && !isEvening(next)) return ''
+	return 'after'
+}
+
 // 依順序推算一天的時間；getMinutes(from, to) 是兩站之間的交通時間
-// 每一站除了 getVisit 的結果，還有 travel（從上一站過來幾分鐘）和 lunch（在這一站怎麼吃午餐）
-// lunch：before 先吃再進去、inside 在裡面吃、after 玩完接著吃，空字串是午餐不在這一站
+// 每一站除了 getVisit 的結果，還有 travel（從上一站過來幾分鐘）、lunch（在這一站怎麼吃午餐）和 lunchAt（幾點吃）
 function getSchedule(stops, getMinutes) {
 	let time = DAY_START
 	let hadLunch = false
@@ -80,15 +91,12 @@ function getSchedule(stops, getMinutes) {
 
 		let lunch = ''
 		if (!hadLunch && !isEvening(stop) && visit.end >= LUNCH_START) {
-			// 11 點以後才到，又會玩到太晚；爬山要早點出發，所以不會先吃
-			const isLate = !stop.hike && arrival >= LUNCH_START && visit.end > LUNCH_LATEST
-			if (stop.stay >= LONG_STAY) lunch = 'inside'
-			else lunch = isLate ? 'before' : 'after'
-			hadLunch = true
+			lunch = getLunch(stop, arrival, visit.end, stops[index - 1], stops[index + 1])
+			hadLunch = lunch !== ''
 		}
 		if (lunch === 'before') visit = getVisit(stop, arrival + LUNCH_MINUTES, index, stops.length)
 		time = visit.end + (lunch === 'after' ? LUNCH_MINUTES : 0)
-		return { ...visit, travel, lunch }
+		return { ...visit, travel, lunch, lunchAt: lunch === 'before' ? arrival : visit.end }
 	})
 }
 

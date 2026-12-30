@@ -323,6 +323,18 @@ section,
 	color: inherit;
 }
 
+/* 午餐：和下方的餐廳推薦用同一種底色 */
+.day-trip-lunch {
+	margin-top: 1rem;
+	padding: 0.5rem 0.75rem;
+	border-radius: 0.5rem;
+	background: var(--paper);
+}
+
+.day-trip-lunch a {
+	color: var(--brand);
+}
+
 /* 附近餐廳 */
 .restaurants {
 	border: 1px solid #e2d6bb;
