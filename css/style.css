@@ -12,6 +12,7 @@
 	--family: #9a5b00;
 	--culture: #8a3b6b;
 	--leisure: #2a6f8f;
+	--bar: 3rem; /* 更換風格那一列的高度 */
 }
 
 html {
@@ -25,9 +26,148 @@ body {
 }
 
 /* 避免跳到區塊時，標題被固定導覽列蓋住 */
-section,
-#top {
+section {
 	scroll-margin-top: 4rem;
+}
+
+/* 更換風格：網頁最上端的頁籤列 */
+.style-bar {
+	background: #000;
+	view-transition-name: style-bar; /* 換風格的動畫播放時，這一列留在最上面不動 */
+}
+
+.style-bar .container {
+	display: flex;
+	gap: 1rem;
+	height: var(--bar);
+}
+
+.style-bar-title {
+	align-self: center;
+	flex: none;
+	margin: 0;
+	color: #fff;
+	font: 900 1rem/1.25 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+}
+
+.style-tabs {
+	position: relative; /* 讓 js 的 offsetLeft 從這裡開始算 */
+	display: flex;
+	flex: 1;
+	align-items: flex-end;
+	gap: 0.4rem;
+	overflow-x: auto; /* 手機放不下時，左右滑動 */
+	scrollbar-width: none;
+}
+
+/* 每個頁籤是那種風格的小招牌；選到的比較高，前面多一個勾 */
+.style-tab {
+	flex: 1 0 auto; /* 有空間時一起變寬 */
+	max-width: 12rem;
+	height: 2.3rem;
+	padding: 0 0.9rem;
+	border: 0;
+	border-radius: 0.4rem 0.4rem 0 0;
+	font-size: 1.05rem;
+	line-height: 1;
+	white-space: nowrap;
+	transition: height 0.2s;
+}
+
+.style-tab:hover {
+	height: 2.5rem;
+}
+
+.style-tab[aria-pressed='true'] {
+	height: calc(var(--bar) - 0.3rem);
+}
+
+.style-tab[aria-pressed='true']::before {
+	content: '\f26a'; /* bi-check-circle-fill */
+	margin-right: 0.35em;
+	font: 0.85em/1 'bootstrap-icons';
+	vertical-align: -0.05em;
+}
+
+.style-tab:focus-visible {
+	outline: 3px solid; /* 沒寫顏色就會用字的顏色，深色、淺色的頁籤都看得清楚 */
+	outline-offset: -5px;
+}
+
+/* 水彩車票：左右有缺口，字下面一筆黃色 */
+.style-tab[data-style='ticket'] {
+	background: linear-gradient(#ffc94a 0 0) 50% calc(50% + 0.45em) / calc(100% - 1.4rem) 0.45em no-repeat, #fbf3e2;
+	color: #175c56;
+	font-family: 'Huninn', sans-serif;
+	font-weight: 700;
+	mask: radial-gradient(circle at 0 50%, transparent 0.3rem, #000 0.34rem) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 0.3rem, #000 0.34rem) 100% 0 / 51% 100% no-repeat;
+}
+
+/* 月台站牌：白底，下緣一條鐵路藍 */
+.style-tab[data-style='platform'] {
+	background: linear-gradient(#0a4b9c 0 0) 0 100% / 100% 0.4rem no-repeat, #fff;
+	color: #14202e;
+	font-family: 'Noto Sans TC', sans-serif;
+	font-weight: 900;
+}
+
+/* 平常是空的，風格讀不到時才有文字 */
+.style-status {
+	margin: 0;
+	color: #fff;
+	text-align: center;
+}
+
+.style-status:not(:empty) {
+	padding: 0.25rem 1rem 0.6rem;
+}
+
+@media (max-width: 991.98px) {
+	.style-bar .container {
+		gap: 0.6rem;
+	}
+
+	/* 標題拿掉圖示、分成兩行，空間留給頁籤 */
+	.style-bar-title {
+		width: 2em;
+		font-size: 0.95rem;
+	}
+
+	.style-bar-title .bi {
+		display: none;
+	}
+
+	/* 右邊淡出，看得出來還有其他頁籤；最後多留一段空白，最後一個頁籤才不會被淡掉 */
+	.style-tabs {
+		margin-right: -0.75rem;
+		padding-right: 2.5rem;
+		mask-image: linear-gradient(90deg, #000 calc(100% - 2.5rem), transparent);
+	}
+}
+
+/* 換風格的動畫：舊的畫面不動，新的畫面從上往下拉開 */
+@media (prefers-reduced-motion: no-preference) {
+	::view-transition {
+		pointer-events: none; /* 動畫還沒播完，也可以按別的頁籤 */
+	}
+
+	::view-transition-old(root) {
+		animation: none;
+	}
+
+	::view-transition-new(root) {
+		animation: style-unroll 0.6s cubic-bezier(0.3, 0, 0.2, 1) both;
+	}
+
+	@keyframes style-unroll {
+		from {
+			clip-path: inset(0 0 100%); /* 上、左右、下各裁掉多少：一開始整張裁掉 */
+		}
+
+		to {
+			clip-path: inset(0); /* 終點也要寫，才會有中間的過程 */
+		}
+	}
 }
 
 /* 導覽列 */
@@ -722,5 +862,41 @@ section,
 
 	.featured-train {
 		transition: none;
+	}
+}
+
+/* 水彩車票以外的風格共用：先拿掉車票缺口、虛線、筆刷和水彩插畫，各風格的樣式表再加上自己的樣子 */
+/* 用 :where() 包起來，優先順序不會變高，各風格才蓋得過這裡 */
+:where(html:not([data-current-style='ticket'])) {
+	.ticket-info,
+	.ticket-stub,
+	.ticket-wide .ticket-info,
+	.ticket-wide .ticket-stub {
+		margin: 0;
+		border: 0;
+		border-radius: 0;
+		background: none;
+		mask: none;
+	}
+
+	.hero {
+		display: block;
+		min-height: 0;
+		padding-bottom: 0;
+	}
+
+	.hero h1 {
+		margin: 0;
+		color: inherit;
+	}
+
+	.site-nav {
+		border: 0;
+	}
+
+	.hero::before,
+	.section-title::after,
+	.site-footer::before {
+		display: none;
 	}
 }

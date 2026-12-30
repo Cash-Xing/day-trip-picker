@@ -1,6 +1,6 @@
 // 動畫：只負責裝飾效果，GSAP 沒載入時網站仍可正常使用
 function playTitleBrush() {
-	if (!window.gsap) return
+	if (!window.gsap || !document.querySelector('.title-brush')) return // 其他風格的標題沒有這一筆
 
 	// 使用者在系統設定「減少動態效果」時，不播放動畫
 	gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
@@ -30,6 +30,7 @@ function playDraw(names, onDone) {
 		if (index === shownIndex) return
 		shownIndex = index
 		textEl.textContent = names[index]
+		runEffect('drawing', names[index])
 		gsap.fromTo(textEl, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.12, overwrite: true })
 	}
 

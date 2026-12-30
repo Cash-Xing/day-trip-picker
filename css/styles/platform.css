@@ -1,0 +1,441 @@
+/* 月台站牌：白色站牌、鐵路藍、月台邊的黃色導盲磚 */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Overpass:wght@600;800&display=swap');
+
+:root {
+	--brand: #0a4b9c;
+	--brand-dark: #072f66;
+	--accent: #f7b500;
+	--ink: #14202e;
+	--mist: #e3ebf2;
+	--paper: #e9edef;
+	--nature: #0b7a43;
+	--food: #c8342b;
+	--museum: #0a5ea8;
+	--family: #a84a00;
+	--culture: #7b3f98;
+	--leisure: #00717a;
+	--steel: #c3cdd4;
+	/* 導盲磚：一顆一顆的圓點 */
+	--tactile: radial-gradient(circle, #ffd45c 0 14%, #cc9200 17% 34%, transparent 38%) 0 0 / 0.95rem 0.95rem, #f7b500;
+}
+
+body {
+	font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+}
+
+/* 導覽列：車站裡的指標 */
+.site-nav {
+	padding-block: 0;
+	background: var(--brand-dark);
+}
+
+.site-nav .navbar-brand,
+.site-nav .nav-link {
+	color: #fff;
+}
+
+.site-nav .navbar-brand i {
+	color: var(--accent);
+}
+
+.site-nav .nav-link {
+	padding: 1rem;
+	font-weight: 700;
+}
+
+.site-nav .nav-link:hover,
+.site-nav .nav-link:focus-visible {
+	background: var(--accent);
+	color: var(--ink);
+}
+
+/* 首屏：月台頂棚掛著大站牌，下面停著一列車 */
+.hero {
+	overflow: hidden;
+	background: linear-gradient(#bcd5e4, #eaf2f5 75%);
+}
+
+.canopy {
+	height: 1.6rem;
+	border-bottom: 0.3rem solid #2b353f;
+	background: repeating-linear-gradient(90deg, #4a5763 0 7rem, #5b6975 7rem 7.25rem);
+}
+
+/* 站牌和表單是同一種牌子，各用兩根吊桿掛著 */
+.sign,
+.plan-panel {
+	position: relative;
+	border: 4px solid var(--steel);
+	border-radius: 0.6rem;
+	background: #fdfefe;
+	box-shadow: 0 0.6rem 1.2rem #14202e24;
+}
+
+.sign::before,
+.sign::after,
+.plan-panel::before,
+.plan-panel::after {
+	content: '';
+	position: absolute;
+	bottom: calc(100% + 4px);
+	left: 12%;
+	width: 0.6rem;
+	height: 2rem;
+	background: linear-gradient(90deg, #5b6975, #b9c4cc 45%, #5b6975);
+}
+
+.sign::after,
+.plan-panel::after {
+	right: 12%;
+	left: auto;
+}
+
+.plan-panel::before,
+.plan-panel::after {
+	height: 1rem;
+}
+
+.sign {
+	margin-top: 2rem;
+	text-align: center;
+}
+
+.sign-lead {
+	margin: 1.25rem 1rem 0;
+	font-size: clamp(1rem, 1.6vw, 1.25rem);
+	font-weight: 700;
+	text-wrap: balance;
+}
+
+.sign h1 {
+	padding: 0.08em 0 0.16em 0.03em;
+	line-height: 1.1;
+	font-size: clamp(min(3.4rem, 13.6vw), 10.4vw, 9.25rem);
+	font-weight: 900;
+	letter-spacing: 0.03em;
+}
+
+/* 站牌下緣的藍色：左邊是出發的「家」，右邊是下一站 */
+.sign-band {
+	display: flex;
+	justify-content: space-between;
+	padding: 0.65rem 1.5rem;
+	border-radius: 0 0 0.3rem 0.3rem;
+	background: var(--brand);
+	color: #fff;
+	font-size: clamp(1.15rem, 2vw, 1.6rem);
+	font-weight: 700;
+}
+
+.sign-band i {
+	color: var(--accent);
+}
+
+.plan-panel {
+	margin-top: calc(1rem + 4px);
+}
+
+.form-label {
+	font-weight: 700;
+}
+
+.track {
+	margin-top: 1.75rem;
+}
+
+.train {
+	height: clamp(6.5rem, 11vw, 11rem);
+	margin-left: max(1rem, 7vw);
+	background: url('../../images/styles/platform-train.svg') left bottom / auto 100% no-repeat;
+}
+
+/* 月台邊：白線和黃色導盲磚 */
+.edge {
+	position: relative; /* 蓋住列車的下緣 */
+	height: 2.85rem;
+	border-top: 0.4rem solid #fff;
+	background: var(--tactile);
+	box-shadow: 0 -0.35rem 0 #5b6975;
+}
+
+/* 電腦版：表單排成一列 */
+@media (min-width: 992px) {
+	.plan-panel > .row {
+		display: grid;
+		grid-template-columns: 1fr 1.2fr 1.5fr 1.3fr;
+		align-items: end;
+		gap: 0.5rem 1.25rem;
+		margin: 0;
+	}
+
+	.plan-panel > .row > * {
+		width: auto;
+		margin: 0;
+		padding: 0;
+	}
+
+	/* 按鈕和說明文字原本包在同一格，這樣寫才能分開排 */
+	.plan-panel > .row > :last-child {
+		display: contents;
+	}
+
+	#drawBtn {
+		padding-block: 0.6rem;
+		font-size: 1.15rem;
+	}
+
+	#drawStatus {
+		grid-column: 1 / -1;
+		margin: 0 !important;
+	}
+}
+
+/* 列車開進站 */
+@media (prefers-reduced-motion: no-preference) {
+	.train {
+		animation: arrive 2.6s cubic-bezier(0.12, 0.7, 0.25, 1) both;
+	}
+
+	@keyframes arrive {
+		from {
+			transform: translateX(100vw);
+		}
+	}
+}
+
+/* 各區標題：車站裡的指標牌，左邊是黃底的圖示 */
+.section-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5em;
+	overflow: hidden;
+	margin-bottom: 1rem;
+	padding-right: 0.75em;
+	border-radius: 0.4rem;
+	background: var(--brand);
+	color: #fff;
+	font-size: clamp(1.5rem, 3vw, 2rem);
+	font-weight: 900;
+	line-height: 1;
+}
+
+.section-title::before {
+	padding: 0.5em 0.55em;
+	background: var(--accent);
+	color: var(--ink);
+	font-family: 'bootstrap-icons';
+	font-weight: 400;
+}
+
+#featuredTitle::before {
+	content: '\f586'; /* bi-star-fill */
+}
+
+#spotsTitle::before {
+	content: '\f52a'; /* bi-search */
+}
+
+#tripsTitle::before {
+	content: '\f19e'; /* bi-bookmark-star-fill */
+}
+
+/* 站牌：精選、景點和行程共用 */
+.ticket {
+	overflow: hidden;
+	border: 3px solid var(--steel);
+	border-radius: 0.6rem;
+	background: #fdfefe;
+}
+
+.ticket-wide {
+	flex-direction: column;
+}
+
+.ticket-info,
+.ticket-wide .ticket-info {
+	padding: 1.1rem 1.25rem 0.75rem;
+}
+
+.ticket-stub,
+.ticket-wide .ticket-stub {
+	width: auto;
+	padding: 0.75rem 1rem;
+	background: var(--brand);
+}
+
+.ticket-stub .btn-outline-brand {
+	--bs-btn-color: #fff;
+	--bs-btn-border-color: #ffffffb0;
+	--bs-btn-hover-bg: #fff;
+	--bs-btn-hover-border-color: #fff;
+	--bs-btn-hover-color: var(--brand);
+}
+
+.ticket-stub .btn:focus-visible {
+	outline-color: #fff;
+}
+
+.ticket-name {
+	font-size: 1.6rem;
+	font-weight: 900;
+}
+
+/* 類型：像路線代號的方塊 */
+.spot-type {
+	color: var(--ink);
+}
+
+.spot-type i {
+	display: inline-grid;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	margin-right: 0.15rem;
+	border-radius: 0.35rem;
+	background: var(--type-color);
+	color: #fff;
+}
+
+.spot-card .spot-photo {
+	border-radius: 0;
+}
+
+.spot-badge {
+	background: var(--ink);
+	color: #fff;
+}
+
+.ticket-facts {
+	gap: 0;
+	border-block: 2px solid var(--ink);
+}
+
+.ticket-facts > div {
+	flex: auto;
+	padding: 0.4rem 0.75rem;
+}
+
+.ticket-facts > div + div {
+	border-left: 1px solid var(--steel);
+}
+
+.ticket-facts > div:first-child {
+	padding-left: 0;
+}
+
+.ticket-facts dd,
+.day-trip-number,
+.trip-card .ticket-name {
+	font-family: 'Overpass', 'Noto Sans TC', sans-serif;
+	font-weight: 800;
+}
+
+/* 精選輪播：月台地磚的底色，下面是粗的路線圖 */
+.featured {
+	background: linear-gradient(90deg, #d3dadd 1px, transparent 1px) 0 0 / 7rem 100%, var(--paper);
+}
+
+.featured-route {
+	--rail: 66%;
+	background: linear-gradient(var(--brand), var(--brand)) 0 var(--rail) / 100% 0.75rem no-repeat;
+}
+
+.featured-stops {
+	background: radial-gradient(circle at 50% var(--rail), #fff 0.42rem, var(--ink) 0.46rem 0.7rem, transparent 0.75rem) 0 0 / calc(100% / var(--stops)) 100%;
+}
+
+.featured-train {
+	bottom: calc(100% - var(--rail) + 0.35rem);
+}
+
+.spots {
+	background: #fff;
+}
+
+/* 我的行程：發車時刻表 */
+.trip-card .ticket-info > .text-brand,
+.trip-card .ticket-name {
+	margin: 0 -1.25rem;
+	padding: 0 1.25rem;
+	background: var(--brand-dark);
+	color: #fff;
+}
+
+.trip-card .ticket-info > .text-brand {
+	margin-top: -1.1rem;
+	padding-top: 0.9rem;
+	color: var(--accent);
+}
+
+.trip-card .ticket-name {
+	margin-bottom: 1.1rem;
+	padding-bottom: 0.8rem;
+	box-shadow: 0 -1px var(--brand-dark); /* 往上多蓋 1px，縮放時兩塊深藍色之間才不會有細縫 */
+	font-size: 1.75rem;
+}
+
+.trip-stop {
+	padding-left: 2rem;
+}
+
+.trip-stop::before {
+	z-index: 1;
+	top: 0.2rem;
+	width: 1.2rem;
+	height: 1.2rem;
+	border-width: 0.3rem;
+	background: #fff;
+}
+
+.trip-stop:not(:last-child)::after {
+	top: 0.8rem;
+	bottom: -0.8rem;
+	left: 0.4rem;
+	border-left: 0.4rem solid var(--steel);
+}
+
+.trip-card .ticket-stub {
+	flex-direction: row;
+	border-top: 3px solid var(--steel);
+	background: #f6f9fb;
+}
+
+.trip-stamp {
+	--type-color: var(--food);
+	width: 7rem;
+	height: 7rem;
+}
+
+/* 一日遊面板 */
+.day-trip .offcanvas-header {
+	background: var(--brand-dark);
+}
+
+.day-trip .offcanvas-title {
+	color: #fff;
+}
+
+.day-trip .btn-close {
+	filter: invert(1);
+}
+
+.day-trip-stop:not(:last-child)::before {
+	left: calc(1rem - 0.2rem);
+	border-left: 0.4rem solid var(--steel);
+}
+
+/* 頁尾：深色，上緣是導盲磚 */
+.site-footer {
+	background: #1c2731;
+}
+
+.site-footer::before {
+	display: block;
+	height: 1.9rem;
+	background: var(--tactile);
+}
+
+.btn-outline-secondary {
+	--bs-btn-color: #4a5763;
+	--bs-btn-border-color: #4a5763;
+}

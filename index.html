@@ -13,8 +13,26 @@
 		<link href="https://fonts.gstatic.com" rel="preconnect" crossorigin />
 		<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" />
 		<link href="./css/style.css?v=3" rel="stylesheet" />
+		<!-- 其他風格的樣式表：disabled 代表先不下載，選到那種風格時才打開 -->
+		<link href="./css/styles/platform.css" rel="stylesheet" data-style="platform" disabled />
+		<!-- 頁籤列的字：&text= 只下載這幾個字。要放在各風格的後面，瀏覽器才會先用這一份 -->
+		<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@900&text=更換風格水彩車票月台站牌&display=swap" rel="stylesheet" />
+		<!-- 放在 <head>：畫面出現前就先套用上次選的風格 -->
+		<script src="./js/style-load.js"></script>
 	</head>
 	<body>
+		<!-- 更換風格：每個頁籤用那種風格的顏色和字型，由 js/style-switch.js 切換 -->
+		<div class="style-bar" id="top">
+			<div class="container">
+				<p class="style-bar-title" id="styleBarTitle"><i class="bi bi-palette-fill" aria-hidden="true"></i> 更換風格</p>
+				<div class="style-tabs" id="styleTabs" role="group" aria-labelledby="styleBarTitle">
+					<button class="style-tab" type="button" data-style="ticket" aria-pressed="true">水彩車票</button>
+					<button class="style-tab" type="button" data-style="platform" aria-pressed="false">月台站牌</button>
+				</div>
+			</div>
+			<p class="style-status" id="styleStatus" role="status"></p>
+		</div>
+
 		<!-- 導覽列：只有兩個連結，手機版也直接並排顯示 -->
 		<nav class="navbar navbar-expand sticky-top site-nav" aria-label="主要導覽">
 			<div class="container">
@@ -28,10 +46,10 @@
 
 		<main>
 			<!-- 首屏：選日期、地區，或直接抽籤 -->
-			<header class="hero" id="top">
+			<header class="hero">
 				<div class="container py-5">
 					<div class="row">
-						<div class="col-lg-5">
+						<div class="col-lg-5 form-place">
 							<h1>今天<span class="title-mark">去哪玩<span class="title-brush" aria-hidden="true"></span></span>？</h1>
 							<p class="lead mb-4">來吧！今天讓我來決定去哪玩！不用多想，來趟心靈充電之旅！</p>
 							<form class="plan-panel p-4" id="planForm">
@@ -68,6 +86,26 @@
 					</div>
 				</div>
 			</header>
+
+			<!-- 其他風格的首屏：template 裡的內容不會顯示。換風格時，js/style-switch.js 用它換掉上面的 header，再把表單搬到 .form-place 裡 -->
+			<template id="hero-platform">
+				<header class="hero">
+					<div class="canopy" aria-hidden="true"></div>
+					<div class="container form-place">
+						<div class="sign">
+							<p class="sign-lead">來吧！今天讓我來決定去哪玩！不用多想，來趟心靈充電之旅！</p>
+							<h1>今天去哪玩？</h1>
+							<div class="sign-band" aria-hidden="true">
+								<span><i class="bi bi-caret-left-fill"></i> 家</span>
+								<span><b class="sign-next">？？？</b> <i class="bi bi-caret-right-fill"></i></span>
+							</div>
+						</div>
+					</div>
+					<div class="track" aria-hidden="true"><div class="train"></div></div>
+					<div class="edge" aria-hidden="true"></div>
+				</header>
+			</template>
+			<script src="./js/style-switch.js"></script>
 
 			<!-- 精選輪播：讀到景點後才顯示，照片和車票由 js/carousel.js 產生；照片不放在 container 裡，才會滿版 -->
 			<section class="featured pt-5 d-none" id="featured" aria-labelledby="featuredTitle">
@@ -230,6 +268,7 @@
 		<script src="./js/ui.js?v=3"></script>
 		<script src="./js/carousel.js?v=3"></script>
 		<script src="./js/animation.js?v=3"></script>
+		<script src="./js/styles/platform.js"></script>
 		<script src="./js/main.js?v=3"></script>
 	</body>
 </html>
