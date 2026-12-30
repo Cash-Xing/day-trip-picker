@@ -319,6 +319,7 @@ drawBtn.addEventListener('click', () => {
 	isDrawing = true
 	drawStatusEl.textContent = '抽籤中…'
 	playDraw([...names, drawn.name], () => {
+		drawnSpot = drawn
 		runEffect('drawn', drawn)
 		isDrawing = false
 		// 動畫播放時，使用者自己打開了別的一日遊，就不要蓋掉

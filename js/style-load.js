@@ -22,7 +22,14 @@ function getSavedStyle() {
 // 套用：只有選到的樣式表有效，其他的關掉（下載過的留著，下次換回來不用等）
 function applyStyle(id) {
 	document.documentElement.dataset.currentStyle = id // style.css 用它判斷現在是不是水彩車票
-	for (const link of styleLinks) link.media = link.dataset.style === id ? 'all' : 'not all'
+	for (const link of styleLinks) {
+		const media = link.dataset.style === id ? 'all' : 'not all'
+		if (link.sheet) {
+			link.sheet.media.mediaText = media // 讀到的樣式表直接改；如果改 <link>，Safari 會重新處理一次，畫面會閃一下
+		} else {
+			link.media = media // 還沒下載的，先寫在 <link> 上，讀到時就會照著做
+		}
+	}
 }
 
 // 樣式表有沒有讀到：只有裡面的 Google 字型讀不到時，也會觸發 error，但樣式其實可以用，所以直接看有沒有內容

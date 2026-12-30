@@ -5,6 +5,7 @@ const planFormEl = document.querySelector('#planForm')
 const heroes = { [DEFAULT_STYLE]: document.querySelector('.hero') } // 用過的首屏留著，換回來時直接放回去
 let currentStyle = DEFAULT_STYLE // 畫面上是哪一種；HTML 裡原本寫的是水彩車票
 let wantedStyle = savedStyle // 最後按的是哪一種；連按好幾個時，只換最後一個
+let drawnSpot = null // 最近一次抽到的景點，還沒抽過是 null
 
 // 各風格自己的動作寫在 js/styles 裡，時間到了就執行，沒寫的風格不會有動作
 // drawing：抽籤時每換一個景點名稱；drawn：抽到了，會拿到那個景點
@@ -60,6 +61,7 @@ async function changeStyle(id) {
 		if (wantedStyle !== id) return // 又改按別的了
 		applyStyle(id)
 		showHero(id)
+		if (drawnSpot) runEffect('drawn', drawnSpot) // 在別的風格抽到的，新的首屏也要顯示
 		saveStyle(id)
 	}
 	// 新的樣子從頁籤下面往下拉開（動畫寫在 style.css）；瀏覽器不支援，或使用者設定「減少動態效果」時，直接換
