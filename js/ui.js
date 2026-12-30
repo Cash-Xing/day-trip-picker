@@ -113,6 +113,11 @@ function getRouteUrl(stops, mode, origin) {
 	return `https://www.google.com/maps/dir/?${params}`
 }
 
+// 整天的開車路線：從第一站開始，這樣 5 站時中途點剛好 3 個，是手機版 Google 地圖的上限
+function getDayRouteUrl(stops) {
+	return getRouteUrl(stops.slice(1), 'driving', stops[0])
+}
+
 // 在 Google 地圖搜尋，可以看到評分、照片和最新營業時間
 function getMapSearchUrl(query) {
 	return `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query })}`
@@ -331,13 +336,19 @@ function createStopItem(stop, index, stops, { chosen, mode, legs, isLoading }) {
 		item.append(nightEl)
 	}
 
-	if (index === 0 && mode === 'transit') {
-		item.append(createRouteLink('btn btn-sm btn-outline-brand mb-2', '怎麼去第一站', mode, getRouteUrl([stop], mode), `到${stop.name}的大眾運輸路線`))
+	if (stop.hike) {
+		const hikeEl = createEl('p', 'small mb-2')
+		hikeEl.append(createIcon('bi-sunrise'), ' 要爬山或走山區步道，早上去最好，所以排在前面。')
+		item.append(hikeEl)
+	}
+
+	if (index === 0) {
+		item.append(createRouteLink('btn btn-sm btn-outline-brand mb-2', '怎麼去第一站', mode, getRouteUrl([stop], mode), `到${stop.name}的${MODE_NAMES[mode]}路線`))
 	}
 	if (stop !== chosen) {
 		const actions = createEl('div', 'd-flex gap-2')
 		actions.append(createStopBtn('swap', index, '換一個', stop))
-		// 至少保留 2 站，所以 3 站時才能刪除
+		// 至少保留 2 站，所以 3 站以上才能刪除
 		if (stops.length > 2) actions.append(createStopBtn('remove', index, '刪除', stop))
 		item.append(actions)
 	}
@@ -379,7 +390,7 @@ function renderDayTrip(stops, { chosen, canAdd, mode, legs, totalMinutes, isComp
 
 	// 開車可以放中途點，所以整天只要一個連結
 	dayTripRouteEl.classList.toggle('d-none', mode !== 'driving' || stops.length === 1)
-	dayTripRouteEl.href = getRouteUrl(stops, 'driving')
+	if (stops.length > 1) dayTripRouteEl.href = getDayRouteUrl(stops)
 
 	dayTripNoteEl.textContent = legs
 		? `站與站之間開車共約 ${formatDuration(totalMinutes)}${isCompared ? '，已排成較省時的順序' : ''}。車程不含即時路況和停車時間，實際可能更久。`
@@ -457,14 +468,14 @@ function formatTripDate(date) {
 	return new Date(`${date}T00:00:00`).toLocaleDateString('zh-TW', { year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' })
 }
 
-// 行程裡的其中一站：大眾運輸每一段各給一個連結，開車則是整天一個連結（在 createTripCard）
+// 行程裡的其中一站：大眾運輸每一段各給一個連結；開車只有第一站，之後是整天一個連結（在 createTripCard）
 function createTripStopEl(stop, index, { stops, mode }) {
 	const item = createEl('li', 'mb-1')
 	item.append(createEl('strong', '', stop.name), createEl('span', 'text-body-secondary small', ` ${stop.city}${stop.town} `))
-	if (mode === 'transit') {
+	if (mode === 'transit' || index === 0) {
 		const previous = stops[index - 1]
-		const label = `${previous ? `從${previous.name}` : ''}到${stop.name}的大眾運輸路線`
-		item.append(createRouteLink('small text-nowrap text-brand', '怎麼搭車', mode, getRouteUrl([stop], mode, previous), label))
+		const label = `${previous ? `從${previous.name}` : ''}到${stop.name}的${MODE_NAMES[mode]}路線`
+		item.append(createRouteLink('small text-nowrap text-brand', mode === 'driving' ? '怎麼去' : '怎麼搭車', mode, getRouteUrl([stop], mode, previous), label))
 	}
 	return item
 }
@@ -516,8 +527,8 @@ function createTripCard(trip) {
 	const stops = createEl('ol', 'ps-4')
 	stops.append(...trip.stops.map((stop, i) => createTripStopEl(stop, i, trip)))
 	body.append(top, createEl('p', 'small text-body-secondary mb-2', `交通方式：${MODE_NAMES[trip.mode]}`), stops)
-	if (trip.mode === 'driving') {
-		body.append(createRouteLink('btn btn-sm btn-outline-brand align-self-start mb-3', '看整天路線', trip.mode, getRouteUrl(trip.stops, trip.mode), `${formatTripDate(trip.date)}的整天開車路線`))
+	if (trip.mode === 'driving' && trip.stops.length > 1) {
+		body.append(createRouteLink('btn btn-sm btn-outline-brand align-self-start mb-3', '看整天路線', trip.mode, getDayRouteUrl(trip.stops), `${formatTripDate(trip.date)}的整天開車路線`))
 	}
 
 	const deleteBtn = createEl('button', 'btn btn-sm btn-outline-danger', '刪除')

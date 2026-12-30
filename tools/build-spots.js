@@ -86,6 +86,17 @@ const NO_PICK = ['馬偕墓園', '筠園-鄧麗君墓園', '大溪陵寢', '慈�
 const NIGHT = /夜市|夜景/
 const NIGHT_SPOTS = ['乳姑山', '公老坪']
 
+// 需要爬山或走山區步道的景點：早上去最好，排一日遊時只放在早上的時段
+// 平地、水邊和市區的步道不算；名稱看不出來的，依介紹直接指定
+const HIKE = /步道|古道|登山|縱走|稜線|巨木群|神木群|國家森林遊樂區|[山嶺]$/
+const NOT_HIKE = /環湖|賞魚|觀魚|護魚|親水|水岸|海空|賞蟹|文學|觀景|天空步道|林蔭|全齡|老街溪|新街溪|圳|八連溪|龍泉溪|內溝溪|老鷹溪|四寮溪|畚箕窩溪|石壁潭|碧湖|水蛙頭|年梯|慈恩塔|楓香巨木群|三貂角|麟山鼻|12生肖|法鼓山|承天禪寺|客棧|訓練場|自行車|公園步道|漁光里|一線天|大溪慈湖|漢卿|鄭漢|軟橋/
+const HIKE_SPOTS = ['太極嶺', '國旗嶺', '桃山瀑布', '大坑風景區', '溪頭自然教育園區']
+
+function isHike(name, type) {
+	if (HIKE_SPOTS.includes(name)) return true
+	return ['nature', 'leisure'].includes(type) && HIKE.test(name) && !NOT_HIKE.test(name)
+}
+
 // 是否需要預約，程式判斷錯誤的直接指定（2026-12-24 依官方文字確認）
 const BOOKING_FIX = {
 	利澤國際偶戲藝術村: true,
@@ -228,6 +239,7 @@ for (const item of source) {
 	spot.indoor = !/園$/.test(name) && (INDOOR.test(name) || (spot.type === 'museum' && /館/.test(name)) || (has(14) && spot.type === 'family'))
 	// 展館只寫「09:00-17:00」時，常常是漏寫週一休館，所以週一改成沒寫，網站會提醒先確認
 	if (spot.indoor && spot.open?.[1] && !isEveryDay) spot.open = spot.open.map((range, day) => (day === 1 ? null : range))
+	if (!spot.night && isHike(name, spot.type)) spot.hike = true
 	spots.push(spot)
 }
 
