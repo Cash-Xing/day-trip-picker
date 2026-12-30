@@ -15,6 +15,8 @@ let forecast = null // 各鄉鎮市區 7 天的天氣，還沒讀到或讀取失
 let isWeatherLoading = false
 let visibleCount = PAGE_SIZE
 let dayTrip = [] // 目前排好的一日遊，依順序排列
+let daySchedule = [] // 每一站幾點到、玩到幾點，和 dayTrip 的順序相同
+let isCustomTrip = false // 使用者有沒有自己換過、加過或刪過景點
 let chosenSpot = null // 使用者選的或抽到的景點，不能更換；通常是第一站，夜市和夜景則是最後一站
 let isDrawing = false // 抽籤動畫播放中
 let planSource = drawBtn // 從哪裡打開一日遊面板：抽籤按鈕、景點列表或精選輪播
@@ -23,6 +25,11 @@ let restaurantStart = 0 // 目前這一批從第幾家開始，0 是第一家
 
 function getTravelMode() {
 	return document.querySelector('[name="travelMode"]:checked').value
+}
+
+// 目前的交通方式，用哪一個方法估計兩站之間要幾分鐘
+function getEstimate() {
+	return ESTIMATES[getTravelMode()]
 }
 
 // 統一寫法：英文轉小寫、「臺」換成「台」，比對時就不受寫法影響
@@ -183,11 +190,13 @@ loadMoreBtn.addEventListener('click', () => {
 	spotListEl.children[firstNewIndex]?.querySelector('button, a').focus({ preventScroll: true })
 })
 
-// 切換交通方式：重新產生卡片和一日遊，換成對應的路線
+// 切換交通方式：卡片換成對應的路線；花的時間不同，所以一日遊也重新排
+// 使用者自己改過的行程就保留原本的景點，只調整順序，時間不夠的會顯示提醒
 document.querySelectorAll('[name="travelMode"]').forEach((input) => {
 	input.addEventListener('change', () => {
 		if (spots.length > 0) updateSpots()
-		if (dayTrip.length > 0) updateDayTrip(sortStops(dayTrip, chosenSpot))
+		if (dayTrip.length === 0) return
+		updateDayTrip(isCustomTrip ? sortStops(dayTrip, chosenSpot, getEstimate()) : planDayTrip(chosenSpot, spots, getEstimate()))
 	})
 })
 
@@ -198,13 +207,14 @@ switchModeBtn.addEventListener('click', () => {
 
 // 重新產生面板；driving 是車程的結果或狀態，例如 { legs, totalMinutes }、{ isLoading: true }
 function showDayTrip(driving) {
-	const canAdd = dayTrip.length < MAX_STOPS && getCandidates(dayTrip, spots).length > 0
-	renderDayTrip(dayTrip, { chosen: chosenSpot, canAdd, mode: getTravelMode(), ...driving })
+	const canAdd = dayTrip.length < MAX_STOPS && Boolean(findNextStop(dayTrip, chosenSpot, spots, getEstimate()))
+	renderDayTrip(dayTrip, { chosen: chosenSpot, schedule: daySchedule, canAdd, mode: getTravelMode(), ...driving })
 }
 
-// 更新一日遊：先顯示直線距離，開車時再去讀車程
+// 更新一日遊：先用估計的交通時間和直線距離，開車時再去讀車程
 function updateDayTrip(stops) {
 	dayTrip = stops
+	daySchedule = getSchedule(stops, getEstimate())
 	showNotice(saveTripStatusEl, '') // 行程換了，清掉上一次的儲存提示
 	const needDriving = getTravelMode() === 'driving' && stops.length > 1
 	showDayTrip({ isLoading: needDriving })
@@ -212,19 +222,19 @@ function updateDayTrip(stops) {
 	if (needDriving) loadDriving(stops)
 }
 
-// 更新附近餐廳：讀取時如果中午那一站換了，舊的結果就不用
+// 更新附近餐廳：讀取時如果吃午餐的那一站換了，舊的結果就不用
 async function updateRestaurants() {
-	const center = getLunchStop(dayTrip)
+	const center = getLunchStop(dayTrip, daySchedule)
 	renderRestaurants(center, { isLoading: true })
 	try {
 		const list = getNearbyRestaurants(center, await getRestaurants())
-		if (center !== getLunchStop(dayTrip)) return
+		if (center !== getLunchStop(dayTrip, daySchedule)) return
 		nearbyRestaurants = list
 		restaurantStart = 0
 		renderRestaurants(center, { list })
 	} catch (err) {
 		console.error(err)
-		if (center === getLunchStop(dayTrip)) renderRestaurants(center, { isFailed: true })
+		if (center === getLunchStop(dayTrip, daySchedule)) renderRestaurants(center, { isFailed: true })
 	}
 }
 
@@ -232,7 +242,7 @@ async function updateRestaurants() {
 nextRestaurantsBtn.addEventListener('click', () => {
 	restaurantStart += RESTAURANT_PAGE_SIZE
 	if (restaurantStart >= nearbyRestaurants.length) restaurantStart = 0
-	renderRestaurants(getLunchStop(dayTrip), { list: nearbyRestaurants, start: restaurantStart })
+	renderRestaurants(getLunchStop(dayTrip, daySchedule), { list: nearbyRestaurants, start: restaurantStart })
 })
 
 // 讀取車程，並改成較省時的順序
@@ -241,11 +251,13 @@ async function loadDriving(stops) {
 	await new Promise((resolve) => setTimeout(resolve, 400))
 	if (dayTrip !== stops) return
 
+	const lunchStop = getLunchStop(dayTrip, daySchedule)
 	let driving
 	try {
 		const plan = planDriving(stops, chosenSpot, await getDrivingTable(stops))
 		if (dayTrip !== stops) return // 等待時行程又換了，舊的結果就不用
 		dayTrip = plan.stops
+		daySchedule = plan.schedule
 		driving = plan
 	} catch (err) {
 		console.error(err)
@@ -256,7 +268,7 @@ async function loadDriving(stops) {
 	// 重新產生後按鈕會是新的，所以先記住焦點在哪一站的哪個按鈕，再放回去
 	const { action, index } = dayTripListEl.contains(document.activeElement) ? document.activeElement.dataset : {}
 	showDayTrip(driving)
-	if (getLunchStop(dayTrip) !== getLunchStop(stops)) updateRestaurants() // 順序變了，中午那一站也換了
+	if (getLunchStop(dayTrip, daySchedule) !== lunchStop) updateRestaurants() // 順序或時間變了，吃午餐的那一站也換了
 	if (!action) return
 	const item = dayTripListEl.children[dayTrip.indexOf(stops[index])]
 	item.querySelector(`[data-action="${action}"]`).focus()
@@ -266,9 +278,10 @@ async function loadDriving(stops) {
 function showNewStop(stops) {
 	const newIndex = stops.findIndex((stop) => !dayTrip.includes(stop))
 	if (newIndex === -1) {
-		showDayTripMessages(['附近沒有其他合適的景點可以換了。'])
+		showDayTripMessages(['附近沒有其他時間合適的景點可以換了。'])
 		return
 	}
+	isCustomTrip = true
 	updateDayTrip(stops)
 	dayTripListEl.children[newIndex].querySelector('button').focus()
 }
@@ -276,7 +289,8 @@ function showNewStop(stops) {
 // 用選的景點排好一天，並把面板捲回最上面
 function startDayTrip(chosen) {
 	chosenSpot = chosen
-	updateDayTrip(planDayTrip(chosen, spots))
+	isCustomTrip = false
+	updateDayTrip(planDayTrip(chosen, spots, getEstimate()))
 	document.querySelector('#dayTripBody').scrollTop = 0
 }
 
@@ -335,14 +349,15 @@ dayTripListEl.addEventListener('click', (e) => {
 	if (!btn) return
 	const index = Number(btn.dataset.index)
 	if (btn.dataset.action === 'swap') {
-		showNewStop(swapStop(dayTrip, index, chosenSpot, spots))
+		showNewStop(swapStop(dayTrip, index, chosenSpot, spots, getEstimate()))
 	} else {
-		updateDayTrip(sortStops(dayTrip.filter((stop, i) => i !== index), chosenSpot))
+		isCustomTrip = true
+		updateDayTrip(sortStops(dayTrip.filter((stop, i) => i !== index), chosenSpot, getEstimate()))
 		addStopBtn.focus()
 	}
 })
 
-addStopBtn.addEventListener('click', () => showNewStop(addStop(dayTrip, chosenSpot, spots)))
+addStopBtn.addEventListener('click', () => showNewStop(addStop(dayTrip, chosenSpot, spots, getEstimate())))
 
 // 關閉面板後，把焦點放回「幫我決定」或原本那張卡片（切換交通方式時卡片會重新產生，Bootstrap 找不到舊按鈕）
 dayTripPanelEl.addEventListener('hidden.bs.offcanvas', () => {

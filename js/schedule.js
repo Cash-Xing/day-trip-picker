@@ -37,6 +37,9 @@ function estimateDriving(from, to) {
 	return roundUp(km <= WALK_KM ? km * 17 : PARKING_MINUTES + 2 + km * 2)
 }
 
+// 每種交通方式用哪一個估計方法，代號和 main.js 的 getTravelMode() 相同
+const ESTIMATES = { transit: estimateTransit, driving: estimateDriving }
+
 // 在 arrival 抵達時，幾點可以開始玩、玩到幾點；index 是第幾站（從 0 開始），count 是全部有幾站
 // problem 是排不進去的原因：closed 公休、hours 開放時間不合、order 順序不對、hike 爬山太晚、late 玩不完，沒問題時是空字串
 function getVisit(stop, arrival, index, count) {
@@ -92,4 +95,10 @@ function getSchedule(stops, getMinutes) {
 // 只去這一個景點時，當天玩不玩得完：公休，或爬山要走到下午 3 點以後的都不行
 function canFinish(spot) {
 	return getVisit(spot, DAY_START, 0, 1).problem === ''
+}
+
+// 光這一站就走不完一天的，例如要走兩天的大霸尖山：不再加其他站
+function isTooLong(spot) {
+	const { problem } = getVisit(spot, DAY_START, 0, 1)
+	return problem === 'hike' || problem === 'late'
 }
