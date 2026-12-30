@@ -41,7 +41,7 @@ function createFeaturedSlide(spot) {
 	photo.dataset.swiperParallax = '30%' // 照片比車票移動得慢，像車窗外的風景
 
 	const container = createEl('div', 'container')
-	const infoItems = [createTypeEl(spot), createEl('h3', 'ticket-name', spot.name), createPlaceEl(spot), createWeatherEl(spot)]
+	const infoItems = [createTypeEl(spot), createNameEl(spot), createPlaceEl(spot), createWeatherEl(spot)]
 	const ticket = createTicketEl(infoItems, [createPlanBtn(spot, 'btn btn-accent')])
 	ticket.classList.add('ticket-wide')
 	container.append(ticket)

@@ -116,7 +116,7 @@ day-trip-picker/
 ├── data/
 │   ├── spots.json             # 景點資料
 │   └── restaurants.json       # 餐廳資料
-├── images/                    # 主視覺、小火車、戳章、分頁圖示與 README 截圖
+├── images/                    # 主視覺、小火車、戳章、頁尾的山、分頁圖示與 README 截圖
 ├── tools/                     # 整理官方資料的程式，網站不會載入
 │   ├── build-spots.js
 │   ├── parse-hours.js         # 把官方的開放時間文字整理成每天的時段

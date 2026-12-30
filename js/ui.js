@@ -268,6 +268,15 @@ function createPlanBtn(spot, className) {
 	return planBtn
 }
 
+// 車票上的景點名稱：「9-1號」這種編號用 text-nowrap 包起來，才不會從中間斷成兩行
+function createNameEl(spot) {
+	const nameEl = createEl('h3', 'ticket-name')
+	// 規則加上括號，切開後會留著編號：['大坑9號及', '9-1號', '登山步道']，索引是奇數的就是編號
+	const parts = spot.name.split(/(\w+-\w+號?)/)
+	nameEl.append(...parts.map((part, i) => (i % 2 === 1 ? createEl('span', 'text-nowrap', part) : part)))
+	return nameEl
+}
+
 // 車票：景點卡片、精選輪播和我的行程共用。infoItems 放票面的資訊，stubItems 放虛線另一邊的票根
 function createTicketEl(infoItems, stubItems) {
 	const ticket = createEl('article', 'ticket')
@@ -309,7 +318,7 @@ function createSpotCard(spot, mode) {
 
 	const infoItems = [
 		top,
-		createEl('h3', 'ticket-name', spot.name),
+		createNameEl(spot),
 		createPlaceEl(spot),
 		createFactsEl(spot),
 		isClosedToday(spot) ? '' : createHoursEl(spot), // 公休已經寫在照片上了

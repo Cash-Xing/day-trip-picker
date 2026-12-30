@@ -71,16 +71,16 @@
 
 			<!-- 精選輪播：讀到景點後才顯示，照片和車票由 js/carousel.js 產生；照片不放在 container 裡，才會滿版 -->
 			<section class="featured pt-5 d-none" id="featured" aria-labelledby="featuredTitle">
-				<div class="container d-flex justify-content-between align-items-end gap-3 mb-3">
-					<div>
-						<h2 class="fw-bold mb-1" id="featuredTitle">精選景點</h2>
-						<p class="mb-0">依出發日期和地區挑選，會自動換下一個。</p>
+				<div class="container">
+					<div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+						<h2 class="section-title" id="featuredTitle">精選景點</h2>
+						<div class="d-flex gap-2">
+							<button class="btn btn-outline-brand" type="button" id="featuredPlayBtn"></button>
+							<button class="btn btn-outline-brand" type="button" id="featuredPrevBtn"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
+							<button class="btn btn-outline-brand" type="button" id="featuredNextBtn"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
+						</div>
 					</div>
-					<div class="d-flex flex-shrink-0 gap-2">
-						<button class="btn btn-outline-brand" type="button" id="featuredPlayBtn"></button>
-						<button class="btn btn-outline-brand" type="button" id="featuredPrevBtn"><i class="bi bi-chevron-left" aria-hidden="true"></i></button>
-						<button class="btn btn-outline-brand" type="button" id="featuredNextBtn"><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
-					</div>
+					<p>依出發日期和地區挑選，會自動換下一個。</p>
 				</div>
 				<div class="swiper" id="featuredSwiper">
 					<div class="swiper-wrapper" id="featuredList"></div>
@@ -94,7 +94,8 @@
 			<!-- 景點列表 -->
 			<section class="spots py-5" id="spots" aria-labelledby="spotsTitle">
 				<div class="container">
-					<h2 class="fw-bold mb-4" id="spotsTitle">找景點</h2>
+					<h2 class="section-title" id="spotsTitle">找景點</h2>
+					<p class="mb-4">找到想去的景點，按「排一日遊」就排好一整天。</p>
 					<div class="row g-3 mb-4">
 						<div class="col-md">
 							<label class="form-label" for="keywordInput">關鍵字</label>
@@ -131,7 +132,8 @@
 			<!-- 我的行程 -->
 			<section class="trips py-5" id="trips" aria-labelledby="tripsTitle">
 				<div class="container">
-					<h2 class="fw-bold mb-4" id="tripsTitle" tabindex="-1">我的行程</h2>
+					<h2 class="section-title" id="tripsTitle" tabindex="-1">我的行程</h2>
+					<p class="mb-4">行程存在這個瀏覽器裡，去過了就蓋上戳章。</p>
 					<!-- 以下內容由 js/ui.js 產生 -->
 					<div id="tripStatus" role="status"></div>
 					<div class="row g-4" id="tripList"></div>
@@ -142,7 +144,7 @@
 		<!-- 一日遊面板：按卡片的「排一日遊」時從右側滑出，各站由 js/ui.js 產生 -->
 		<div class="offcanvas offcanvas-end day-trip" tabindex="-1" id="dayTripPanel" aria-labelledby="dayTripTitle">
 			<div class="offcanvas-header">
-				<h2 class="offcanvas-title h4 fw-bold" id="dayTripTitle">一日遊行程</h2>
+				<h2 class="offcanvas-title h4 fw-bold text-brand" id="dayTripTitle">一日遊行程</h2>
 				<button class="btn-close" type="button" data-bs-dismiss="offcanvas" aria-label="關閉"></button>
 			</div>
 			<div class="offcanvas-body" id="dayTripBody">
@@ -188,8 +190,30 @@
 			</div>
 		</div>
 
-		<footer class="site-footer py-4">
-			<div class="container small">景點資料與照片：<a href="https://data.gov.tw/dataset/7777">交通部觀光署「景點－觀光資訊資料庫」</a>（政府資料開放授權條款第 1 版），經本站篩選、分類與節錄；照片直接連到各縣市政府與風景區管理處等官方網站。餐廳資料與照片：<a href="https://data.gov.tw/dataset/7779">交通部觀光署「餐飲－觀光資訊資料庫」</a>（同上授權），經本站篩選、分類與節錄；照片直接連到客家委員會與縣市政府的網站。車程：<a href="https://project-osrm.org/">OSRM</a>，地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）。天氣：<a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）。</div>
+		<!-- 頁尾：資料來源和授權 -->
+		<footer class="site-footer">
+			<div class="container py-4">
+				<div class="row g-4">
+					<div class="col-lg-4">
+						<p class="h4 fw-bold"><i class="bi bi-signpost-split-fill" aria-hidden="true"></i> 今天去哪玩</p>
+						<p>選一個景點，就幫你排好一日遊。</p>
+						<a href="#top">回到最上面</a>
+					</div>
+					<div class="col-lg-8">
+						<h2 class="h5 fw-bold">資料來源</h2>
+						<dl class="small mb-0">
+							<dt>景點</dt>
+							<dd><a href="https://data.gov.tw/dataset/7777">交通部觀光署「景點－觀光資訊資料庫」</a>（政府資料開放授權條款第 1 版），經本站篩選、分類與節錄。照片直接連到各縣市政府與風景區管理處等官方網站。</dd>
+							<dt>餐廳</dt>
+							<dd><a href="https://data.gov.tw/dataset/7779">交通部觀光署「餐飲－觀光資訊資料庫」</a>（政府資料開放授權條款第 1 版），經本站篩選、分類與節錄。照片直接連到客家委員會與縣市政府的網站。</dd>
+							<dt>車程</dt>
+							<dd><a href="https://project-osrm.org/">OSRM</a>，地圖資料 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>（ODbL）</dd>
+							<dt>天氣</dt>
+							<dd><a href="https://open-meteo.com/">Open-Meteo</a>（CC BY 4.0）</dd>
+						</dl>
+					</div>
+				</div>
+			</div>
 		</footer>
 
 		<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
