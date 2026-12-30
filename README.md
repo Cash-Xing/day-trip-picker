@@ -140,6 +140,8 @@ node tools/build-restaurants.js <RestaurantList.json 的路徑>
 
 景點的 `AttractionServiceTimeList.json`（開放時間）要和 `AttractionList.json` 放在同一個資料夾，兩個檔案都在下載的壓縮檔裡。
 
+**更新網站時**：把 `index.html` 和 `js/api.js` 裡的版本號 `?v=2` 一起加 1，瀏覽器才會讀取新檔案，不會繼續用先前存下來的舊版。
+
 ## 七、回答以下問題
 
 ### 1. 什麼是 CORS（跨來源資源共用）？遇到時該如何處理？

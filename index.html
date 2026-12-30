@@ -12,7 +12,7 @@
 		<link href="https://fonts.googleapis.com" rel="preconnect" />
 		<link href="https://fonts.gstatic.com" rel="preconnect" crossorigin />
 		<link href="https://fonts.googleapis.com/css2?family=Huninn&display=swap" rel="stylesheet" />
-		<link href="./css/style.css" rel="stylesheet" />
+		<link href="./css/style.css?v=2" rel="stylesheet" />
 	</head>
 	<body>
 		<!-- 導覽列：只有兩個連結，手機版也直接並排顯示 -->
@@ -194,13 +194,14 @@
 		<script src="https://cdn.jsdelivr.net/npm/gsap@3.15.1/dist/gsap.min.js"></script>
 		<script src="https://cdn.jsdelivr.net/npm/swiper@14.5.0/swiper-bundle.min.js"></script>
 		<!-- 順序很重要：被呼叫的檔案放前面，main.js 最後 -->
-		<script src="./js/hours.js"></script>
-		<script src="./js/weather.js"></script>
-		<script src="./js/api.js"></script>
-		<script src="./js/trip.js"></script>
-		<script src="./js/ui.js"></script>
-		<script src="./js/carousel.js"></script>
-		<script src="./js/animation.js"></script>
-		<script src="./js/main.js"></script>
+		<!-- ?v=2 是版本號：更新網站時，把這裡、上方的 style.css 和 js/api.js 的數字一起加 1，瀏覽器才不會繼續用舊檔案 -->
+		<script src="./js/hours.js?v=2"></script>
+		<script src="./js/weather.js?v=2"></script>
+		<script src="./js/api.js?v=2"></script>
+		<script src="./js/trip.js?v=2"></script>
+		<script src="./js/ui.js?v=2"></script>
+		<script src="./js/carousel.js?v=2"></script>
+		<script src="./js/animation.js?v=2"></script>
+		<script src="./js/main.js?v=2"></script>
 	</body>
 </html>

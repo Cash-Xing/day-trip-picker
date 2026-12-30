@@ -1,6 +1,7 @@
 // 資料：負責用 Axios 讀取景點、餐廳、車程和天氣，並用 localStorage 儲存行程
+// 資料檔後面的 ?v=2 是版本號，更新資料時要和 index.html 的數字一起加 1
 async function getSpots() {
-	const res = await axios.get('./data/spots.json')
+	const res = await axios.get('./data/spots.json?v=2')
 	return res.data
 }
 
@@ -9,7 +10,7 @@ let restaurantCache = null
 
 async function getRestaurants() {
 	if (!restaurantCache) {
-		const res = await axios.get('./data/restaurants.json')
+		const res = await axios.get('./data/restaurants.json?v=2')
 		restaurantCache = res.data
 	}
 	return restaurantCache
