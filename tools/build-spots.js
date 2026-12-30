@@ -6,6 +6,7 @@
 const fs = require('fs')
 const path = require('path')
 const { parseHours, parseTimeTable, isClosedNow, needsBooking } = require('./parse-hours')
+const { getStay, getUnmatchedStays } = require('./stay-times')
 
 const REGIONS = {
 	north: ['臺北市', '新北市', '基隆市', '宜蘭縣'],
@@ -87,9 +88,9 @@ const NIGHT = /夜市|夜景/
 const NIGHT_SPOTS = ['乳姑山', '公老坪']
 
 // 需要爬山或走山區步道的景點：早上去最好，排一日遊時只放在早上的時段
-// 平地、水邊和市區的步道不算；名稱看不出來的，依介紹直接指定
+// 平地、水邊和市區的步道不算，太平山大多是搭車遊園也不算；名稱看不出來的，依介紹直接指定
 const HIKE = /步道|古道|登山|縱走|稜線|巨木群|神木群|國家森林遊樂區|[山嶺]$/
-const NOT_HIKE = /環湖|賞魚|觀魚|護魚|親水|水岸|海空|賞蟹|文學|觀景|天空步道|林蔭|全齡|老街溪|新街溪|圳|八連溪|龍泉溪|內溝溪|老鷹溪|四寮溪|畚箕窩溪|石壁潭|碧湖|水蛙頭|年梯|慈恩塔|楓香巨木群|三貂角|麟山鼻|12生肖|法鼓山|承天禪寺|客棧|訓練場|自行車|公園步道|漁光里|一線天|大溪慈湖|漢卿|鄭漢|軟橋/
+const NOT_HIKE = /環湖|賞魚|觀魚|護魚|親水|水岸|海空|賞蟹|文學|觀景|天空步道|林蔭|全齡|老街溪|新街溪|圳|八連溪|龍泉溪|內溝溪|老鷹溪|四寮溪|畚箕窩溪|石壁潭|碧湖|水蛙頭|年梯|慈恩塔|楓香巨木群|三貂角|麟山鼻|12生肖|法鼓山|承天禪寺|客棧|訓練場|自行車|公園步道|漁光里|一線天|大溪慈湖|漢卿|鄭漢|軟橋|太平山/
 const HIKE_SPOTS = ['太極嶺', '國旗嶺', '桃山瀑布', '大坑風景區', '溪頭自然教育園區']
 
 function isHike(name, type) {
@@ -98,12 +99,18 @@ function isHike(name, type) {
 }
 
 // 是否需要預約，程式判斷錯誤的直接指定（2026-12-24 依官方文字確認）
+// 要事先申請才能進去的也算（2026-12-30 確認）：自然保留區、植物園和發電廠
 const BOOKING_FIX = {
 	利澤國際偶戲藝術村: true,
 	春池綠能玻璃觀光工廠: true,
 	順達窯業: true,
 	東螺溪休閒農場: true,
 	臺中市霧峰區桐林社區發展協會: true,
+	赫威神木群: true,
+	福山植物園: true,
+	明潭發電廠: true,
+	大觀發電廠: true,
+	大甲溪發電廠: true,
 	出礦坑礦場: false,
 	滿燭DIY蠟燭故事館: false,
 	許木農村文物館: false,
@@ -134,6 +141,7 @@ const HOURS_FIX = {
 	小人國: { open: ['09:30-17:00', ...repeat('09:00-16:30', 5), '09:30-17:00'] }, // 官網連不上，依多個旅遊網站一致的時間
 	日月潭纜車站: { open: ['10:00-16:30', ...repeat('10:30-16:00', 5), '10:00-16:30'], offFirst: 3 }, // 依觀光署的介紹
 	台北當代藝術館: { open: ['10:00-18:00', '', ...repeat('10:00-18:00', 5)], closedNotice: '館方預計 2027 年 1 月起閉館整修約 3 年，請先查詢官網。' }, // mocataipei.org.tw
+	鼻頭龍洞地質公園: { closedNotice: '管制進入，只開放學術或公務目的申請。' }, // 依觀光署的介紹
 }
 
 // 開放時間：open 是週日到週六的時段；看不懂時改存官方原文 hours，讓使用者自己看
@@ -153,7 +161,7 @@ function getHours(item, name) {
 		isEveryDay: /每日|每天|週|周|星期|平日|平假日|無休|24小時|全天|全日/.test(text), // 有沒有說明是哪幾天
 		hours: open || isClosed || !text ? '' : shortenHours(text),
 		closedNotice: isClosed ? `目前不開放。${shortenHours(text)}` : '',
-		booking: text !== '' && (BOOKING_FIX[name] ?? needsBooking(text)),
+		booking: BOOKING_FIX[name] ?? (text !== '' && needsBooking(text)),
 	}
 }
 
@@ -240,6 +248,7 @@ for (const item of source) {
 	// 展館只寫「09:00-17:00」時，常常是漏寫週一休館，所以週一改成沒寫，網站會提醒先確認
 	if (spot.indoor && spot.open?.[1] && !isEveryDay) spot.open = spot.open.map((range, day) => (day === 1 ? null : range))
 	if (!spot.night && isHike(name, spot.type)) spot.hike = true
+	Object.assign(spot, getStay(spot, item.VisitDuration)) // stay、stayGuess
 	spots.push(spot)
 }
 
@@ -247,4 +256,6 @@ spots.sort((a, b) => b.featured - a.featured || a.id.localeCompare(b.id))
 const out = path.join(__dirname, '..', 'data', 'spots.json')
 fs.mkdirSync(path.dirname(out), { recursive: true })
 fs.writeFileSync(out, '[\n' + spots.map((s) => JSON.stringify(s)).join(',\n') + '\n]\n')
-console.log(`完成：${spots.length} 筆，有照片 ${spots.filter((s) => s.image).length} 筆，有開放時間 ${spots.filter((s) => s.open).length} 筆，略過`, skipped)
+console.log(`完成：${spots.length} 筆，有照片 ${spots.filter((s) => s.image).length} 筆，有開放時間 ${spots.filter((s) => s.open).length} 筆，停留時間有來源 ${spots.filter((s) => !s.stayGuess).length} 筆，略過`, skipped)
+const unmatched = getUnmatchedStays(spots)
+if (unmatched.length > 0) console.log('stay-times.js 有名稱對不到景點：', unmatched.join('、'))
