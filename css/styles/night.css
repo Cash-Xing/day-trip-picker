@@ -1,0 +1,487 @@
+/* 夜市招牌：深紫色夜空、一塊一塊亮著的燈箱、紅白遮陽棚 */
+@import url('https://fonts.googleapis.com/css2?family=WDXL+Lubrifont+TC&display=swap');
+/* 首屏的招牌另外用了三種字型；&text= 只下載這四個字 */
+@import url('https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@900&family=Chiron+Sung+HK:wght@900&family=LXGW+WenKai+TC:wght@700&text=今天去？&display=swap');
+
+:root {
+	--brand: #b3151c;
+	--brand-dark: #8c0f15;
+	--accent: #ffcf26;
+	--ink: #2a1435;
+	--mist: #fde8c4;
+	--paper: #fff1cc;
+	--nature: #0b7544;
+	--food: #c51d24;
+	--museum: #2453b8;
+	--family: #b04600;
+	--culture: #86309a;
+	--leisure: #0b7280;
+	--night: #1d1342;
+	--night-dark: #150c30; /* 燈箱外圍的深色邊 */
+	--cream: #fff6df;
+	--sign-font: 'WDXL Lubrifont TC', 'Huninn', sans-serif; /* 招牌的字型 */
+}
+
+body {
+	background: var(--night);
+	color: var(--cream);
+}
+
+/* 亮著的東西（燈箱、點菜單、面板）：奶油色的底，裡面用深色的字 */
+.plan-panel,
+.ticket,
+.empty-box,
+.offcanvas,
+.modal-content {
+	--bs-secondary-color: #6a4a55;
+	background: var(--cream);
+	color: var(--ink);
+}
+
+.site-nav {
+	background: var(--night);
+}
+
+.site-nav .navbar-brand {
+	color: var(--accent);
+	font-family: var(--sign-font);
+	font-size: clamp(1.5rem, 6vw, 1.9rem);
+	font-weight: 400 !important; /* 蓋過 Bootstrap 的 fw-bold：招牌字型沒有粗體 */
+}
+
+.site-nav .nav-link {
+	border-radius: 0.4rem;
+	color: var(--cream);
+	font-weight: 700;
+}
+
+.site-nav .nav-link:hover,
+.site-nav .nav-link:focus-visible {
+	background: var(--accent);
+	color: var(--ink);
+}
+
+/* 首屏：上面一串燈泡，右邊是六塊招牌，左邊的表單是攤位 */
+.hero {
+	overflow: hidden;
+	padding: 6.5rem 0 4.5rem;
+	background: url('../../images/styles/night-lights.svg') 50% 0 repeat-x, radial-gradient(ellipse at 70% 55%, #5a2f8f 0, #35206b 38%, var(--night) 72%);
+}
+
+.hero .lead {
+	font-weight: 700;
+}
+
+/* 招牌的大小都用 cqw（整組寬度的 1%），手機和電腦才會一起放大縮小 */
+.hero .signs {
+	container-type: inline-size;
+	position: relative;
+	z-index: 0;
+	display: grid;
+	grid-template-columns: repeat(24, 1fr);
+	gap: 0.6rem;
+	max-width: 44rem;
+	margin-inline: auto;
+}
+
+/* 掛招牌的鐵架：兩根橫桿伸到畫面外，像從旁邊的樓房搭出來 */
+.signs::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: 0 -60vw 0 4%;
+	background:
+		linear-gradient(#4b3a86, #2c1f5e) 0 15cqw / 100% 1.3cqw no-repeat,
+		linear-gradient(#4b3a86, #2c1f5e) 0 57cqw / 100% 1.3cqw no-repeat,
+		linear-gradient(90deg, #4b3a86, #2c1f5e) 60cqw 0 / 1.6cqw 100% no-repeat;
+}
+
+/* 每塊招牌：--sign 是底色，中間比較亮，周圍有一圈同色的光 */
+.signs span {
+	--sign: #c51d24;
+	display: grid;
+	place-items: center;
+	border: 0.9cqw solid #fff3c4;
+	background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--sign), #fff 24%), var(--sign) 75%);
+	box-shadow: 0 0 0 0.7cqw var(--night-dark), 0 0 6cqw -1cqw var(--sign);
+}
+
+/* 今 */
+.signs :nth-child(1) {
+	--sign: #ffc814;
+	grid-column: 1 / 9;
+	height: 31cqw;
+	border-color: #c51d24;
+	border-radius: 1cqw;
+	color: #b3151c;
+	font: 900 25cqw/1 'Chiron Sung HK', serif;
+	rotate: -2deg;
+}
+
+/* 天 */
+.signs :nth-child(2) {
+	--sign: #0b7f92;
+	grid-column: 9 / 17;
+	width: 31cqw;
+	height: 31cqw;
+	border-radius: 50%;
+	color: #fff;
+	font: 900 20cqw/1 'Chiron GoRound TC', sans-serif;
+	animation-delay: 0.18s;
+}
+
+/* 去 */
+.signs :nth-child(3) {
+	--sign: #08663c;
+	grid-column: 17 / 25;
+	height: 31cqw;
+	border-radius: 4cqw 4cqw 1cqw 1cqw;
+	color: #ffe27a;
+	font: 700 24cqw/1 'LXGW WenKai TC', serif;
+	rotate: 2deg;
+	animation-delay: 0.36s;
+}
+
+/* 哪 */
+.signs :nth-child(4) {
+	--sign: #d3306d;
+	grid-column: 1 / 9;
+	align-self: end;
+	height: 37cqw;
+	border-radius: 1cqw 6cqw;
+	color: #fff;
+	font: 400 30cqw/1 var(--sign-font);
+	animation-delay: 0.6s;
+}
+
+/* 玩：主招牌，最大塊，外圈是一圈燈泡 */
+.signs :nth-child(5) {
+	grid-column: 9 / 21;
+	height: 46cqw;
+	border: 2.6cqw dotted #ffe27a;
+	border-radius: 2cqw;
+	background-origin: border-box; /* 底色從邊框開始算，燈泡後面才不會有接縫 */
+	color: #ffdc3d;
+	font: 400 41cqw/1 var(--sign-font);
+	animation-delay: 0.9s;
+}
+
+/* ？ */
+.signs :nth-child(6) {
+	--sign: #ffc814;
+	grid-column: 21 / 25;
+	align-self: end;
+	width: 15cqw;
+	height: 15cqw;
+	border-color: #5a2f8f;
+	border-radius: 50%;
+	color: #5a2f8f;
+	font: 900 10cqw/1 'Chiron GoRound TC', sans-serif;
+	animation-delay: 1.3s;
+}
+
+/* 開店：招牌一塊一塊閃一下再亮起來，先後順序是上面的 animation-delay */
+@media (prefers-reduced-motion: no-preference) {
+	.signs span {
+		animation: light-up 0.7s steps(1) both;
+	}
+
+	@keyframes light-up {
+		0% {
+			filter: brightness(0.32) saturate(0.6);
+		}
+
+		35% {
+			filter: brightness(1.2);
+		}
+
+		50% {
+			filter: brightness(0.6);
+		}
+
+		65%,
+		100% {
+			filter: none;
+		}
+	}
+}
+
+/* 攤位：表單上面搭一塊遮陽棚 */
+.plan-panel {
+	position: relative;
+	padding-top: 5.25rem !important; /* 蓋過 Bootstrap 的 p-4，留位置給遮陽棚 */
+	border: 0;
+	border-radius: 0.5rem;
+	box-shadow: 0 0 4rem #ffcf2640;
+}
+
+/* 紅白遮陽棚：表單、一日遊面板和頁尾共用。--stripe 是一條的寬度，剛好排 11 條，兩端才不會切到一半 */
+.plan-panel::before,
+.day-trip::before,
+.site-footer::before {
+	--stripe: calc(100% / 11);
+	content: '';
+	display: block;
+	flex: none; /* 面板的內容很長時，遮陽棚才不會被壓扁 */
+	height: 4.5rem;
+	background: linear-gradient(transparent 60%, #2a143526), repeating-linear-gradient(90deg, #c51d24 0 var(--stripe), #fff6df 0 calc(var(--stripe) * 2));
+	/* 下緣剪成一排半圓：上面一塊長方形，下面一條一個半圓；重疊一點，畫面縮放時中間才不會有細縫 */
+	mask:
+		linear-gradient(#000 0 0) 0 0 / 100% 3.4rem no-repeat,
+		radial-gradient(50% 100% at 50% 0, #000 97%, transparent) 0 3.3rem / var(--stripe) 1.25rem repeat-x;
+}
+
+.plan-panel::before {
+	position: absolute;
+	inset: -0.6rem -0.75rem auto;
+	border-radius: 0.5rem 0.5rem 0 0;
+}
+
+.site-footer::before {
+	--stripe: 2.5rem; /* 頁尾和螢幕一樣寬，固定條紋的寬度就好 */
+}
+
+.form-label {
+	font-weight: 700;
+}
+
+.form-control,
+.form-select {
+	border-color: #c9a27a;
+	background-color: #fffdf6;
+}
+
+.form-control::placeholder {
+	color: #7a5a62;
+}
+
+.btn-accent {
+	--bs-btn-bg: #c51d24;
+	--bs-btn-border-color: #c51d24;
+	--bs-btn-color: #ffe88f;
+	--bs-btn-hover-bg: #a5151b;
+	--bs-btn-hover-border-color: #a5151b;
+	--bs-btn-hover-color: #fff;
+	--bs-btn-active-bg: #8c0f15;
+	--bs-btn-active-border-color: #8c0f15;
+	--bs-btn-active-color: #fff;
+}
+
+#drawBtn {
+	font: 400 1.9rem/1.3 var(--sign-font);
+}
+
+/* 夜空裡的按鈕和載入中的圈圈：用亮的顏色 */
+.spinner-border {
+	color: var(--accent);
+}
+
+.featured > .container .btn-outline-brand,
+#clearFiltersBtn,
+#loadMoreBtn {
+	--bs-btn-color: var(--accent);
+	--bs-btn-border-color: var(--accent);
+	--bs-btn-hover-bg: var(--accent);
+	--bs-btn-hover-border-color: var(--accent);
+	--bs-btn-hover-color: var(--ink);
+	--bs-btn-active-bg: var(--accent);
+	--bs-btn-active-color: var(--ink);
+	outline-color: #fff; /* 用鍵盤選到時的外框 */
+}
+
+/* 各區標題：一塊橫的燈箱，--sign 是底色，--glow 是外圍的光 */
+.section-title {
+	--sign: #c51d24;
+	--glow: #e0353c80;
+	padding: 0.12em 0.5em 0.18em;
+	border: 0.2rem solid #fff3c4;
+	border-radius: 0.4rem;
+	background: var(--sign);
+	box-shadow: 0 0 0 0.25rem var(--night-dark), 0 0 2.5rem var(--glow);
+	color: #ffe27a;
+	font: 400 clamp(2rem, 4.5vw, 2.75rem) / 1.2 var(--sign-font);
+}
+
+#spotsTitle {
+	--sign: #0b7544;
+	--glow: #17a86480;
+}
+
+#tripsTitle {
+	--sign: #2453b8;
+	--glow: #4d7df080;
+	color: #fff3c4;
+}
+
+.section-title + p,
+.featured > .container > p {
+	margin-top: 1.1rem;
+}
+
+.featured,
+.trips {
+	background: var(--night);
+}
+
+.spots {
+	--bs-secondary-color: #cfc3f0;
+	background: #291b57;
+}
+
+/* 燈箱卡片 */
+.ticket {
+	overflow: hidden;
+	border-radius: 0.6rem;
+}
+
+.ticket-info,
+.ticket-wide .ticket-info {
+	padding: 0 1.25rem 0.5rem;
+}
+
+.ticket-stub,
+.ticket-wide .ticket-stub {
+	padding: 0.5rem 1.25rem 1.25rem;
+}
+
+/* 景點類型和店名寫在有顏色的招牌上；行程沒有類型，不會套用 */
+[data-type] .ticket-info > :first-child,
+[data-type] .ticket-name {
+	margin: 0 -1.25rem;
+	padding: 0.7rem 1.25rem 0;
+	background: var(--type-color);
+	box-shadow: 0 -1px var(--type-color); /* 往上多蓋 1px，畫面縮放時才不會有細縫 */
+	color: #fff;
+}
+
+[data-type] .ticket-name {
+	margin-bottom: 0.9rem;
+	padding: 0.1rem 1.25rem 0.75rem;
+	color: #fff3a8;
+	font: 400 2.1rem/1.15 var(--sign-font);
+}
+
+.ticket .spot-type {
+	color: inherit;
+}
+
+.ticket-facts dd {
+	color: var(--brand);
+}
+
+/* 沒有照片，或照片還在下載時：深色的底，圖示亮著 */
+.spot-photo {
+	background: #35206b;
+	color: var(--accent);
+}
+
+/* 景點卡片：照片下緣有一排燈泡 */
+.spot-card {
+	box-shadow: 0 0 0 0.3rem var(--night-dark), 0 0 2.5rem #ffcf2621;
+}
+
+.spot-card .spot-photo {
+	border-radius: 0;
+}
+
+.spot-card .spot-photo::after {
+	content: '';
+	position: absolute;
+	inset: auto 0 0;
+	height: 1.15rem;
+	background: radial-gradient(circle, #fffbe0 0 0.14rem, #ffcf26 0.17rem 0.27rem, #ffcf2633 0.29rem 0.42rem, transparent 0.44rem) 0 50% / 1.15rem 1.15rem repeat-x, var(--night-dark);
+}
+
+/* 精選輪播：整塊燈箱疊在照片上；下面是一串燈泡，亮的那顆是目前這一站 */
+.featured .ticket {
+	box-shadow: 0 0 0 0.3rem var(--night-dark), 0 0 3rem #ffcf2659;
+}
+
+.featured .ticket-name {
+	font-size: clamp(2.3rem, 4.2vw, 3.4rem);
+}
+
+.featured-route {
+	--rail: 32%;
+	background: linear-gradient(#6b58a8 0 0) 0 var(--rail) / 100% 3px no-repeat;
+}
+
+.featured-stops {
+	background: radial-gradient(circle at 50% calc(var(--rail) + 0.85rem), #7f6cc0 0.55rem, transparent 0.6rem) 0 0 / calc(100% / var(--stops)) 100%, linear-gradient(90deg, transparent calc(50% - 0.2rem), #0c0722 0 calc(50% + 0.2rem), transparent 0) 0 var(--rail) / calc(100% / var(--stops)) 0.5rem repeat-x;
+}
+
+.featured-train {
+	top: calc(var(--rail) + 0.85rem);
+	bottom: auto;
+	width: 6rem;
+	aspect-ratio: 1;
+	translate: -50% -50%;
+	background: radial-gradient(circle, #fffbe0 0 0.4rem, #ffd23f 0.5rem 0.8rem, #ffcf2666 0.85rem 1.3rem, transparent 3rem);
+}
+
+/* 我的行程：夜市的點菜單，一站一列，前面是勾選的格子 */
+.trip-card {
+	border-radius: 0.25rem;
+	background: #ffeef0;
+}
+
+.trip-card .ticket-info {
+	padding-top: 1.1rem;
+}
+
+.trip-card .ticket-name {
+	margin: 0 0 0.75rem;
+	padding-bottom: 0.5rem;
+	border-bottom: 0.25rem double;
+	color: var(--brand);
+	font-size: 1.6rem;
+	line-height: 1.3;
+}
+
+.trip-stop {
+	padding: 0.45rem 0 0.45rem 1.9rem;
+	border-bottom: 1px solid #e39aa0;
+}
+
+.trip-stop:last-child {
+	margin-bottom: 1rem;
+}
+
+.trip-stop::before {
+	top: 0.65rem;
+	width: 1.1rem;
+	height: 1.1rem;
+	border: 2px solid var(--brand);
+	border-radius: 0.15rem;
+	background: linear-gradient(var(--type-color) 0 0) center / 0.55rem 0.55rem no-repeat;
+}
+
+.trip-stop:not(:last-child)::after {
+	display: none;
+}
+
+@media (min-width: 576px) {
+	.featured .ticket-stub {
+		padding: 1.25rem;
+		border-left: 0.3rem dotted #c9a27a;
+	}
+
+	.trip-card .ticket-stub {
+		border-left: 1px solid #e39aa0;
+	}
+}
+
+.day-trip .offcanvas-title {
+	font-family: var(--sign-font);
+	font-size: 2.1rem;
+	font-weight: 400 !important; /* 蓋過 fw-bold */
+}
+
+.btn-outline-secondary {
+	--bs-btn-color: #6a4a55;
+	--bs-btn-border-color: #6a4a55;
+}
+
+.site-footer {
+	background: #120a2b;
+}

@@ -111,6 +111,16 @@ section {
 	font-weight: 900;
 }
 
+/* 夜市招牌：紅底黃字，字會發光 */
+.style-tab[data-style='night'] {
+	background: #b3151c;
+	box-shadow: inset 0 0 0 2px #ffcf26;
+	color: #ffe98a;
+	font-family: 'WDXL Lubrifont TC', sans-serif;
+	font-size: 1.35rem;
+	text-shadow: 0 0 0.5em #ffb300;
+}
+
 /* 平常是空的，風格讀不到時才有文字 */
 .style-status {
 	margin: 0;

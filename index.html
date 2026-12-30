@@ -15,8 +15,9 @@
 		<link href="./css/style.css?v=3" rel="stylesheet" />
 		<!-- 其他風格的樣式表：disabled 代表先不下載，選到那種風格時才打開 -->
 		<link href="./css/styles/platform.css" rel="stylesheet" data-style="platform" disabled />
+		<link href="./css/styles/night.css" rel="stylesheet" data-style="night" disabled />
 		<!-- 頁籤列的字：&text= 只下載這幾個字。要放在各風格的後面，瀏覽器才會先用這一份 -->
-		<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@900&text=更換風格水彩車票月台站牌&display=swap" rel="stylesheet" />
+		<link href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@900&family=WDXL+Lubrifont+TC&text=更換風格水彩車票月台站牌夜市招&display=swap" rel="stylesheet" />
 		<!-- 放在 <head>：畫面出現前就先套用上次選的風格 -->
 		<script src="./js/style-load.js"></script>
 	</head>
@@ -28,6 +29,7 @@
 				<div class="style-tabs" id="styleTabs" role="group" aria-labelledby="styleBarTitle">
 					<button class="style-tab" type="button" data-style="ticket" aria-pressed="true">水彩車票</button>
 					<button class="style-tab" type="button" data-style="platform" aria-pressed="false">月台站牌</button>
+					<button class="style-tab" type="button" data-style="night" aria-pressed="false">夜市招牌</button>
 				</div>
 			</div>
 			<p class="style-status" id="styleStatus" role="status"></p>
@@ -103,6 +105,29 @@
 					</div>
 					<div class="track" aria-hidden="true"><div class="train"></div></div>
 					<div class="edge" aria-hidden="true"></div>
+				</header>
+			</template>
+
+			<template id="hero-night">
+				<header class="hero">
+					<div class="container">
+						<div class="row align-items-center gy-5 gx-lg-5">
+							<div class="col-lg-7 order-lg-2">
+								<!-- 一個字一塊招牌；螢幕閱讀器念 aria-label，才不會一個字一個字念 -->
+								<h1 class="signs" aria-label="今天去哪玩？">
+									<span aria-hidden="true">今</span>
+									<span aria-hidden="true">天</span>
+									<span aria-hidden="true">去</span>
+									<span aria-hidden="true">哪</span>
+									<span aria-hidden="true">玩</span>
+									<span aria-hidden="true">？</span>
+								</h1>
+							</div>
+							<div class="col-lg-5 form-place">
+								<p class="lead mb-4">來吧！今天讓我來決定去哪玩！不用多想，來趟心靈充電之旅！</p>
+							</div>
+						</div>
+					</div>
 				</header>
 			</template>
 			<script src="./js/style-switch.js"></script>
