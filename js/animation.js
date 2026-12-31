@@ -22,6 +22,7 @@ function playDraw(names, onDone) {
 	}
 	const textEl = document.querySelector('#drawText')
 	const originalText = textEl.textContent
+	textEl.classList.add('text-truncate') // 名稱太長就用 … 省略；只在播放時加，平常的「幫我決定」才不會被省略
 	const roll = { index: 0 } // GSAP 會把 index 從 0 慢慢加到最後一個
 	let shownIndex = -1
 
@@ -36,6 +37,7 @@ function playDraw(names, onDone) {
 
 	const finish = () => {
 		textEl.textContent = originalText
+		textEl.classList.remove('text-truncate')
 		gsap.set([textEl, '#drawIcon', '#drawBtn'], { clearProps: 'all' })
 		onDone()
 	}

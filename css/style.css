@@ -315,6 +315,13 @@ section {
 	border-radius: 0.75rem;
 }
 
+/* 日期和地區並排：一格至少要 10rem 寬，才看得到完整的日期；字放大後放不下兩格時，會自動改成上下排 */
+@media (min-width: 576px) {
+	.plan-panel .col-sm-6 {
+		flex: 1 1 10rem;
+	}
+}
+
 @media (min-width: 992px) {
 	.hero {
 		display: flex;
@@ -346,14 +353,18 @@ section {
 	font-weight: 700;
 }
 
-/* 抽籤動畫會在按鈕裡輪流顯示景點名稱，太長就用 … 省略，按鈕大小才不會變 */
+/* 「幫我決定」四個字：字放大後一行放不下時，平均分成兩行 */
 #drawText {
 	display: inline-block;
-	max-width: calc(100% - 2.5rem);
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	text-wrap: balance;
 	vertical-align: bottom;
+}
+
+/* 抽籤動畫會在這裡輪流顯示景點名稱。播放時 js/animation.js 會加上 Bootstrap 的 .text-truncate，
+   太長就用 … 省略，按鈕大小才不會變；2.5rem 是留給圖示的寬度 */
+#drawText.text-truncate {
+	max-width: calc(100% - 2.5rem);
+	text-wrap: nowrap; /* 蓋過上面的 balance，才不會換行 */
 }
 
 .btn-brand {
@@ -444,7 +455,6 @@ section {
 .ticket-stub .btn {
 	--bs-btn-padding-x: 0.5rem;
 	flex: auto;
-	white-space: nowrap;
 }
 
 .ticket-name {
@@ -453,6 +463,7 @@ section {
 	font-weight: 700;
 	line-height: 1.25;
 	text-wrap: balance;
+	overflow-wrap: anywhere; /* 日期中間沒有空格，放不下時也要能換行 */
 }
 
 /* 車票上的欄位：小字是名稱，大字是數值 */
@@ -476,7 +487,7 @@ section {
 	line-height: 1.3;
 }
 
-/* 橫式車票：精選輪播和我的行程用；手機版還是直的，寬一點的螢幕（包含手機橫放）票根移到右邊 */
+/* 橫式車票：精選輪播和我的行程用。先排成直的，放得下才把票根移到右邊 */
 .ticket-wide .ticket-info {
 	padding-inline: 1.5rem;
 	border-radius: 0.5rem 0.5rem 0 0;
@@ -486,7 +497,14 @@ section {
 	padding-inline: 1.5rem;
 }
 
-@media (min-width: 576px) {
+/* 放不放得下，要看車票有多寬，不是看螢幕，所以下面用 @container；這裡指定要量哪一層的寬度 */
+.featured .swiper-slide > .container,
+#tripList > div {
+	container-type: inline-size;
+}
+
+/* 瀏覽器的字放大時，rem 也會變大，車票就會自動排回直的，戳章和按鈕才不會被切掉 */
+@container (min-width: 28rem) {
 	.ticket-wide {
 		flex-direction: row;
 	}
@@ -536,7 +554,12 @@ section {
 	aspect-ratio: 16 / 9; /* 矮一點，手機才不用一直捲 */
 }
 
-/* 這天適不適合去的標籤：移到照片左上角；使用者把字放得很大時可以換行，不會超出卡片 */
+/* 標籤平常只有一行；使用者把字放得很大時可以換行，不會超出卡片 */
+.ticket .badge {
+	white-space: normal;
+}
+
+/* 這天適不適合去的標籤：移到照片左上角 */
 .spot-card > .badge {
 	position: absolute;
 	top: 0.75rem;
@@ -544,7 +567,6 @@ section {
 	max-width: calc(100% - 1.5rem);
 	padding: 0.5rem 0.75rem;
 	font-size: 0.9rem;
-	white-space: normal;
 }
 
 /* 經緯度：只有登山地圖風格會顯示 */
@@ -601,17 +623,27 @@ section {
 	transition: left 0.8s ease-in-out;
 }
 
-/* 寬一點的螢幕：車票放在照片左下角 */
-@media (min-width: 576px) {
+/* 寬一點的螢幕：車票放在照片左下角。
+   36em 平常是 576px；瀏覽器的字放大時會跟著變大，螢幕不夠寬就和手機版一樣，車票接在照片下面，才不會蓋住整張照片 */
+@media (min-width: 36em) {
+	/* 照片和車票放在同一格，疊在一起。名稱很長或字放大時，車票可能比照片高，照片會跟著變高，車票才不會被切掉 */
+	.featured .swiper-slide {
+		display: grid;
+	}
+
+	.featured .swiper-slide > * {
+		grid-area: 1 / 1;
+	}
+
 	/* 高度跟著寬度變，但不超過螢幕高度的 65%，標題、照片和路線才能一次看完 */
 	.featured .spot-photo {
-		height: clamp(20rem, min(60vw, 65svh), 56rem);
+		min-height: clamp(20rem, min(60vw, 65svh), 56rem);
 		aspect-ratio: auto;
 	}
 
 	.featured .swiper-slide > .container {
-		position: absolute;
-		inset: auto 0 2.5rem;
+		align-self: end;
+		margin-block: 1rem 2.5rem;
 	}
 
 	.featured .ticket {
@@ -765,6 +797,7 @@ section {
 
 .restaurant {
 	--type-color: var(--food); /* 沒有照片時的餐具圖示顏色 */
+	flex-wrap: wrap;
 	padding: 0.75rem 0;
 	border-bottom: 1px solid #e2d6bb;
 }
@@ -778,9 +811,9 @@ section {
 	font-size: 1.75rem;
 }
 
-/* 店名或介紹很長時要能換行，不會把版面撐開 */
+/* 店名或介紹很長時要能換行，不會把版面撐開；照片旁邊不到 9rem 寬時（字放得很大），整段移到照片下面 */
 .restaurant-body {
-	flex: 1;
+	flex: 1 1 9rem;
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
@@ -842,7 +875,7 @@ section {
 	border-left: 2px dashed var(--ink);
 }
 
-/* 票根：左邊蓋戳章，右邊是刪除；寬一點的螢幕改成上下排 */
+/* 票根：左邊蓋戳章，右邊是刪除；票根移到車票右邊時，改成上下排 */
 .trip-card .ticket-stub {
 	justify-content: space-between;
 }
@@ -852,7 +885,8 @@ section {
 	display: grid;
 	place-content: center;
 	width: 7.5rem;
-	height: 7.5rem;
+	max-width: 100%; /* 小手機又把字放得很大時，戳章會縮小，不會超出票根 */
+	aspect-ratio: 1;
 	border: 2px dashed var(--brand);
 	border-radius: 50%;
 	background: url('../images/stamp.svg') center / 0 no-repeat; /* 圖先下載好，但大小是 0 看不見，蓋章時才不用等 */
@@ -871,7 +905,7 @@ section {
 }
 
 .btn-check:checked + .trip-stamp {
-	padding-top: 2.6rem; /* 字放在圖案的火車下面 */
+	padding-top: 35%; /* 字放在圖案的火車下面；用百分比，戳章縮小時字才會一起往上 */
 	border: 0;
 	background-color: transparent;
 	background-size: contain;
@@ -879,7 +913,7 @@ section {
 	transform: rotate(-12deg);
 }
 
-@media (min-width: 576px) {
+@container (min-width: 28rem) {
 	.trip-card .ticket-stub {
 		flex-direction: column;
 	}

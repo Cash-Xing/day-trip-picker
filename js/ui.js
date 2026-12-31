@@ -378,11 +378,12 @@ function createLegEl(stop, next, { travel, leg, mode, isLoading }) {
 	legEl.append(createIcon('bi-arrow-down'), ` ${text}`)
 
 	// Google 的大眾運輸路線不能有中途點，所以每一段各給一個連結；很近的改看步行路線
+	// d-inline-block：放不下時整個連結一起換到下一行，不會從中間斷開
 	if (mode === 'transit') {
 		const fromTo = `從${stop.name}到${next.name}`
 		const link = isWalk
-			? createMapLink('text-nowrap', '怎麼走', 'bi-person-walking', getRouteUrl([next], 'walking', stop), `${fromTo}的步行路線`)
-			: createRouteLink('text-nowrap', '怎麼搭車', mode, getRouteUrl([next], mode, stop), `${fromTo}的大眾運輸路線`)
+			? createMapLink('d-inline-block', '怎麼走', 'bi-person-walking', getRouteUrl([next], 'walking', stop), `${fromTo}的步行路線`)
+			: createRouteLink('d-inline-block', '怎麼搭車', mode, getRouteUrl([next], mode, stop), `${fromTo}的大眾運輸路線`)
 		legEl.append(' ', link)
 	}
 	return legEl
@@ -391,7 +392,7 @@ function createLegEl(stop, next, { travel, leg, mode, isLoading }) {
 // 兩站之間的午餐，按連結會捲到面板下方的餐廳推薦；place 是在哪裡吃
 function createLunchEl({ lunchAt }, place) {
 	const lunchEl = createEl('p', 'day-trip-lunch small mb-0')
-	const link = createEl('a', 'text-nowrap', '看附近餐廳')
+	const link = createEl('a', 'd-inline-block', '看附近餐廳')
 	link.href = '#restaurantsTitle'
 	lunchEl.append(createIcon('bi-fork-knife'), ` 約 ${formatTime(lunchAt)} 在${place}附近吃午餐，留 ${formatDuration(LUNCH_MINUTES)} `, link)
 	return lunchEl
@@ -574,7 +575,7 @@ function createTripStopEl(stop, index, { stops, mode }) {
 	if (mode === 'transit' || index === 0) {
 		const previous = stops[index - 1]
 		const label = `${previous ? `從${previous.name}` : ''}到${stop.name}的${MODE_NAMES[mode]}路線`
-		item.append(createRouteLink('small text-nowrap text-brand', mode === 'driving' ? '怎麼去' : '怎麼搭車', mode, getRouteUrl([stop], mode, previous), label))
+		item.append(createRouteLink('small d-inline-block text-brand', mode === 'driving' ? '怎麼去' : '怎麼搭車', mode, getRouteUrl([stop], mode, previous), label))
 	}
 	return item
 }
@@ -597,7 +598,7 @@ function createNoteEl(trip) {
 
 // 票根上的戳章：按一下蓋上，再按一次取消。勾選框用 Bootstrap 的 .btn-check 藏起來，看到的圓圈是它的 label
 function createStampEl({ id, date, visited }) {
-	const box = createEl('div', 'my-sm-auto') // 寬一點的螢幕，戳章放在票根中間
+	const box = createEl('div', 'my-auto mw-100') // 票根比較高時戳章放在中間，票根太窄時戳章會跟著縮小
 	const input = createEl('input', 'btn-check')
 	input.type = 'checkbox'
 	input.id = `visited-${id}`

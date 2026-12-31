@@ -158,8 +158,8 @@ body {
 	box-shadow: 0 -0.35rem 0 #5b6975;
 }
 
-/* 電腦版：表單排成一列 */
-@media (min-width: 992px) {
+/* 電腦版：表單排成一列。62em 平常是 992px，字放大時會跟著變大（原因見 style.css 的 36em），放不下就排回直的 */
+@media (min-width: 62em) {
 	.plan-panel > .row {
 		display: grid;
 		grid-template-columns: 1fr 1.2fr 1.5fr 1.3fr;
@@ -403,7 +403,6 @@ body {
 .trip-stamp {
 	--type-color: var(--food);
 	width: 7rem;
-	height: 7rem;
 }
 
 /* 一日遊面板 */

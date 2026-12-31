@@ -461,7 +461,7 @@ body {
 	background-color: var(--sea);
 }
 
-@media (min-width: 576px) {
+@container (min-width: 28rem) {
 	.featured .ticket-stub {
 		padding: 1.25rem;
 	}

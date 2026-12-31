@@ -461,7 +461,7 @@ body {
 	display: none;
 }
 
-@media (min-width: 576px) {
+@container (min-width: 28rem) {
 	.featured .ticket-stub {
 		padding: 1.25rem;
 		border-left: 0.3rem dotted #c9a27a;

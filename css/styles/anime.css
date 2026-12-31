@@ -139,8 +139,8 @@ body {
 	}
 }
 
-/* 電腦版：怪獸站在標題和對話框的右邊，表單排成一列（和月台站牌相同的寫法） */
-@media (min-width: 992px) {
+/* 電腦版：怪獸站在標題和對話框的右邊，表單排成一列（和月台站牌相同的寫法）。62em 平常是 992px，字放大時會跟著變大 */
+@media (min-width: 62em) {
 	.hero {
 		--guide: clamp(20rem, 100svh - 23.5rem, 34rem); /* 怪獸的高度：扣掉頁籤、導覽列、表單和留白，整個首屏剛好一個畫面高 */
 	}
@@ -433,14 +433,14 @@ body {
 	--bs-btn-padding-x: 1.75rem;
 }
 
-@media (min-width: 576px) {
+@media (min-width: 36em) {
 	/* 扣掉導覽列、標題和下面的播放按鈕（20rem），一個畫面才看得完 */
 	.featured .spot-photo {
-		height: clamp(20rem, min(60vw, 100svh - 20rem), 56rem);
+		min-height: clamp(20rem, min(60vw, 100svh - 20rem), 56rem);
 	}
 
 	.featured .swiper-slide > .container {
-		bottom: 1.5rem;
+		margin-bottom: 1.5rem;
 	}
 
 	.featured .ticket,
@@ -623,7 +623,8 @@ body {
 	padding: 0.6rem 1rem;
 	background: var(--ink);
 	color: #fff;
-	font-size: 1.35rem;
+	font-size: min(1.35rem, 12cqw); /* cqw 是卡片寬度的 1%：字放得很大時，日期縮小一點才放得下 */
+	overflow-wrap: normal; /* 旁邊放不下時，整個日期移到交通方式下面，不要從中間斷開 */
 }
 
 .trip-card .ticket-info > .btn {
@@ -678,7 +679,7 @@ body {
 	border-top: var(--line);
 }
 
-@media (min-width: 576px) {
+@container (min-width: 28rem) {
 	.trip-card .ticket-stub {
 		width: 10rem;
 		border-top: 0;
@@ -693,7 +694,7 @@ body {
 }
 
 .btn-check:checked + .trip-stamp {
-	padding-top: 4.8rem; /* 字放在腳印的下面 */
+	padding-top: 64%; /* 字放在腳印的下面 */
 	border-radius: 0; /* 圓的會把兩邊的爪子切掉 */
 	color: #c81f3a;
 }
