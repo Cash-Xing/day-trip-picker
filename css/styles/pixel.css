@@ -1,0 +1,546 @@
+/* 像素冒險：台灣風景的點陣圖、復古遊戲的視窗和點陣字 */
+/* 點陣字型是「俐方體 11 號」，採用 SIL OFL 授權，可以免費使用。網址裡寫明版本，作者更新字型時，網站才不會跟著變 */
+@font-face {
+	font-family: 'Cubic 11';
+	src: url('https://cdn.jsdelivr.net/gh/ACh-K/Cubic-11@1.500/fonts/web/Cubic_11.woff2') format('woff2');
+	font-display: swap; /* 下載好之前，先用系統的字型 */
+}
+
+:root {
+	--px: 0.25rem; /* 一格的大小，平常是 4px。圖片、外框和標題都照它放大，格子才會一樣大 */
+	--brand: #2744a0;
+	--brand-dark: #1c2f78;
+	--accent: #ffd83d;
+	--ink: #1b1b3a;
+	--mist: #dcecff;
+	--paper: #fff3cf;
+	--nature: #26722f;
+	--food: #bb3519;
+	--museum: #2b5fc4;
+	--family: #925400;
+	--culture: #8a3aa0;
+	--leisure: #0b6b78;
+	--window: #1f2f86;
+	/* 外框：往上、下、左、右各多一格，四個角自然會缺一格 */
+	--frame: 0 calc(-1 * var(--px)) var(--ink), 0 var(--px) var(--ink), calc(-1 * var(--px)) 0 var(--ink), var(--px) 0 var(--ink);
+	/* 大標題的外框：依序往右、左、下、上疊，連斜的方向也會有 */
+	--outline: drop-shadow(var(--px) 0 var(--ink)) drop-shadow(calc(-1 * var(--px)) 0 var(--ink)) drop-shadow(0 var(--px) var(--ink)) drop-shadow(0 calc(-1 * var(--px)) var(--ink));
+	/* Bootstrap 的按鈕、輸入框、標籤和視窗都用這三個圓角，一起改成方角 */
+	--bs-border-radius: 0;
+	--bs-border-radius-sm: 0;
+	--bs-border-radius-lg: 0;
+}
+
+/* 手機的一格小一點，圖片、外框和標題會一起變小 */
+@media (max-width: 767.98px) {
+	:root {
+		--px: 0.1875rem; /* 3px */
+	}
+}
+
+body {
+	background: var(--ink);
+	font-family: 'Cubic 11', 'Microsoft JhengHei', sans-serif;
+	font-size: 1.125rem;
+	font-synthesis: none; /* 點陣字只有一種粗細，瀏覽器硬加粗會糊掉 */
+	image-rendering: pixelated; /* 圖片放大時保持一格一格，不要變模糊 */
+}
+
+/* 照片維持平常的樣子 */
+img {
+	image-rendering: auto;
+}
+
+/* 最上面的頁籤不受影響，換成哪一種風格都要一樣 */
+.style-bar {
+	font-synthesis: initial;
+}
+
+/* 點陣字太小會看不清楚，小字也要有 16px */
+.form-label,
+.badge,
+.spot-card > .badge,
+.ticket-facts dt,
+.trip-stamp small {
+	font-size: 1rem;
+}
+
+.site-nav {
+	background: var(--ink);
+}
+
+.site-nav .navbar-brand {
+	color: var(--accent);
+	font-size: min(1.5rem, 5.6vw); /* 小手機上字小一點，連結才不會換到第二行 */
+}
+
+.site-nav .nav-link {
+	color: #fff;
+	font-size: min(1.125rem, 4.8vw);
+}
+
+.site-nav .nav-link:hover {
+	color: var(--accent);
+}
+
+/* 卡片、說明框和確認視窗都有外框 */
+.ticket,
+.empty-box,
+.alert,
+.modal-content,
+.spot-card > .badge {
+	border: 0;
+	box-shadow: var(--frame);
+}
+
+.ticket,
+.day-trip,
+.modal-content {
+	--bs-secondary-color: #55557a;
+	background: #fffdf6;
+}
+
+/* 遊戲的視窗：深藍色，裡面多一圈白線；首屏的表單和精選景點共用 */
+.pixel-window,
+.featured .ticket {
+	--bs-secondary-color: #cfd8ff;
+	background: var(--window);
+	box-shadow: inset 0 0 0 var(--px) #fff, var(--frame);
+	color: #fff;
+}
+
+.btn {
+	--bs-btn-border-width: 0;
+	--bs-btn-font-size: 1.125rem;
+	--bs-btn-focus-box-shadow: inset 0 calc(-1 * var(--px)) #0000002e, var(--frame); /* 下緣暗一點，像可以按的按鍵 */
+	box-shadow: var(--bs-btn-focus-box-shadow); /* 用鍵盤選到時，Bootstrap 也是用這個變數，外框才不會不見 */
+}
+
+.btn-sm {
+	--bs-btn-font-size: 1rem;
+}
+
+.btn:active {
+	translate: 0 var(--px);
+}
+
+/* 用鍵盤選到時：外框本來就是深色的，隔開一點再畫一圈才看得出來 */
+.btn:focus-visible,
+.btn-check:focus-visible + .trip-stamp {
+	outline: 3px solid var(--ink);
+	outline-offset: calc(2 * var(--px));
+}
+
+/* 背景是深色的地方，改畫白色的 */
+.pixel-window .btn:focus-visible,
+.pixel-window .btn-check:focus-visible + .btn,
+.featured .btn:focus-visible {
+	outline-color: #fff;
+}
+
+.btn-outline-brand,
+.btn-outline-secondary {
+	--bs-btn-bg: #fff;
+}
+
+.btn-outline-secondary {
+	--bs-btn-color: #55557a;
+}
+
+.form-control,
+.form-select {
+	border: 0;
+	box-shadow: var(--frame);
+	font-size: 1.125rem;
+}
+
+.form-control:focus,
+.form-select:focus {
+	box-shadow: var(--frame), 0 0 0 calc(2 * var(--px)) var(--brand);
+}
+
+.section-title,
+.section-title + .d-flex {
+	margin-bottom: 1.25rem; /* 旁邊的輪播按鈕也留一樣多，才會和標題對齊 */
+}
+
+.section-title {
+	color: #fff;
+	font-size: calc(12 * var(--px)); /* 點陣字一個字是 12 格，這樣字和外框的格子才會一樣大 */
+	letter-spacing: var(--px);
+	filter: var(--outline) drop-shadow(0 var(--px) var(--ink));
+}
+
+/* 首屏：最下面是風景，後面是雲和天燈，再後面是一層一層的天空 */
+.hero {
+	--scene: -32; /* 風景往右移幾格，負的是往左 */
+	overflow: hidden;
+	min-height: min(100svh - var(--bar) - 3.9rem, 62rem); /* 扣掉頁籤列和導覽列，剛好一個畫面高，不用捲就看得到電車 */
+	padding: 2rem 0 calc(90 * var(--px));
+	background:
+		url('../../images/styles/pixel-scene.png') calc(50% + var(--scene) * var(--px)) 100% / calc(480 * var(--px)) repeat-x,
+		url('../../images/styles/pixel-clouds.png') 50% 0 / calc(480 * var(--px)) repeat-x,
+		linear-gradient(#4db8ec 7rem, #66c6f1 0 14rem, #86d8f7 0 22rem, #a6e4fa 0 30rem, #c9f0fc 0);
+}
+
+.hero h1 {
+	margin-bottom: 1.75rem;
+	color: var(--accent);
+	font-size: min(6rem, 14vw);
+	text-align: center;
+	filter: var(--outline) drop-shadow(0 var(--px) #d0471f) drop-shadow(0 var(--px) var(--ink)); /* 外框下面再疊橘色和深色，看起來是立體的 */
+}
+
+.hero .lead {
+	font-size: calc(6 * var(--px));
+	text-align: center;
+}
+
+.pixel-window {
+	--bs-body-bg: #14205f; /* Bootstrap 的輸入框用這兩個顏色 */
+	--bs-body-color: #fff;
+	max-width: 46rem;
+	margin-inline: auto;
+	padding: 1.5rem min(1.5rem, 4vw);
+}
+
+.plan-panel {
+	padding: 0 !important; /* 蓋過 Bootstrap 的 p-4 */
+	border: 0;
+	background: none;
+}
+
+.plan-panel .form-control,
+.plan-panel .form-select {
+	box-shadow: 0 0 0 2px #9db4ff;
+}
+
+.plan-panel .form-control:focus,
+.plan-panel .form-select:focus {
+	box-shadow: 0 0 0 var(--px) var(--accent);
+}
+
+/* 交通方式：和遊戲的選單一樣，選到的前面有箭頭 */
+.plan-panel .btn-group .btn {
+	--bs-btn-bg: transparent;
+	--bs-btn-color: #fff;
+	--bs-btn-hover-bg: #ffffff1f;
+	--bs-btn-active-bg: #14205f;
+	--bs-btn-active-color: var(--accent);
+	box-shadow: none;
+}
+
+.plan-panel .btn-group .btn::before {
+	content: '▼'; /* 字型裡沒有向右的，所以把向下的轉 90 度 */
+	display: inline-block;
+	margin-right: 0.25em;
+	rotate: -90deg;
+	visibility: hidden; /* 沒選到的也留著位置，選的時候字才不會移動 */
+}
+
+.plan-panel .btn-check:checked + .btn::before {
+	visibility: visible;
+}
+
+#drawBtn {
+	font-size: 1.5rem;
+}
+
+.pixel-train {
+	position: absolute;
+	bottom: calc(27 * var(--px));
+	left: 42%;
+	width: calc(132 * var(--px));
+	height: calc(18 * var(--px));
+	background: url('../../images/styles/pixel-train.png') 0 0 / 100%;
+}
+
+/* 登山客：首屏和精選景點的路線共用。圖裡有站著、走路兩格，一次只看得到一格 */
+.pixel-hiker,
+.featured-train {
+	position: absolute;
+	width: calc(16 * var(--px));
+	height: calc(20 * var(--px));
+	background: url('../../images/styles/pixel-hiker.png') 0 0 / 200%;
+}
+
+.pixel-hiker {
+	bottom: calc(5 * var(--px));
+	left: max(1.5rem, 50% - 26rem);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	/* 開頁時，電車從左邊的畫面外開進來 */
+	.pixel-train {
+		animation: ride 4.5s cubic-bezier(0.2, 0.6, 0.35, 1) both;
+	}
+
+	/* 滑鼠移到「幫我決定」上，或精選景點換到下一站時，登山客就走路 */
+	.hero:has(#drawBtn:hover, #drawBtn:focus-visible) .pixel-hiker,
+	.featured-train.is-walking {
+		animation: walk 0.4s steps(2) infinite;
+	}
+
+	@keyframes ride {
+		from {
+			transform: translateX(calc(-42vw - 100%));
+		}
+	}
+
+	@keyframes walk {
+		to {
+			background-position-x: 200%;
+		}
+	}
+}
+
+/* 電腦版：表單排成一列（和月台站牌相同的寫法），視窗矮一點，風景才看得到 */
+@media (min-width: 992px) {
+	.hero {
+		--scene: 58; /* 101 剛好在視窗的右邊 */
+		padding-bottom: calc(48 * var(--px));
+	}
+
+	.pixel-window {
+		max-width: 58rem;
+	}
+
+	.plan-panel > .row {
+		display: grid;
+		grid-template-columns: 1fr 1.2fr auto 12rem; /* auto：交通方式照字的寬度，才不會換行 */
+		align-items: end;
+		gap: 0.5rem 1.25rem;
+		margin: 0;
+	}
+
+	.plan-panel > .row > * {
+		width: auto;
+		margin: 0;
+		padding: 0;
+	}
+
+	/* 按鈕和說明文字原本包在同一格，這樣寫才能分開排 */
+	.plan-panel > .row > :last-child {
+		display: contents;
+	}
+
+	#drawStatus {
+		grid-column: 1 / -1;
+		margin: 0 !important;
+	}
+}
+
+/* 卡片：景點、精選和行程共用 */
+.ticket-info {
+	padding-block: 1rem 0.5rem;
+}
+
+.ticket-stub {
+	gap: 1rem;
+	padding: 0.5rem 1.5rem 1.5rem;
+}
+
+.ticket-name,
+.ticket-facts dd {
+	font-size: 1.5rem;
+}
+
+@media (min-width: 576px) {
+	/* 按鈕移到右邊；這一欄窄一點，行程的日期才排得進一行 */
+	.ticket-wide .ticket-info {
+		padding-block: 1.25rem;
+	}
+
+	.ticket-wide .ticket-stub {
+		width: 10rem;
+		padding: 1.25rem 1.5rem 1.25rem 0.5rem;
+	}
+}
+
+/* 照片和說明框也都是方角 */
+.spot-card .spot-photo,
+.day-trip-stop .spot-photo,
+.restaurant .spot-photo,
+.day-trip-lunch,
+.day-trip-number,
+.restaurants,
+.spot-notice,
+.empty-box {
+	border-radius: 0;
+}
+
+/* 精選：大海，上下各有一條沙灘 */
+.featured {
+	padding-top: calc(10 * var(--px) + 2rem) !important; /* 蓋過 Bootstrap 的 pt-5，留位置給沙灘 */
+	background: url('../../images/styles/pixel-shore.png') 0 0 / calc(64 * var(--px)) repeat-x, url('../../images/styles/pixel-water.png') 0 0 / calc(32 * var(--px)) #2163a6;
+	color: #fff;
+}
+
+.featured::after {
+	content: '';
+	display: block;
+	height: calc(10 * var(--px));
+	background: url('../../images/styles/pixel-shore.png') 0 0 / calc(64 * var(--px)) repeat-x;
+	transform: scaleY(-1); /* 上面那條沙灘倒過來 */
+}
+
+.featured .swiper {
+	border-block: var(--px) solid var(--ink);
+}
+
+.featured .ticket-name {
+	font-size: 2.25rem;
+}
+
+.featured .spot-type {
+	color: var(--accent);
+}
+
+@media (min-width: 576px) {
+	/* 扣掉導覽列、標題和下面的路線（24rem），一個畫面才看得完 */
+	.featured .spot-photo {
+		height: clamp(20rem, min(60vw, 100svh - 24rem), 56rem);
+	}
+}
+
+/* 路線：地圖上的關卡，一個景點是一塊磚，登山客走到目前這一站 */
+.featured-route {
+	background: repeating-linear-gradient(90deg, #fff3c4 0 calc(3 * var(--px)), transparent 0 calc(5 * var(--px))) left bottom calc(8 * var(--px)) / 100% var(--px) no-repeat;
+}
+
+.featured-stops {
+	height: calc(30 * var(--px));
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 6 6' shape-rendering='crispEdges'%3E%3Cpath d='M1 0h4v1h1v4h-1v1h-4v-1h-1v-4h1z' fill='%231b1b3a'/%3E%3Cpath d='M1 1h4v3h-4z' fill='%23fff3c4'/%3E%3Cpath d='M1 4h4v1h-4z' fill='%23e0a81c'/%3E%3C/svg%3E") left bottom calc(5 * var(--px)) / calc(100% / var(--stops)) calc(6 * var(--px)) repeat-x;
+}
+
+.featured-train {
+	bottom: calc(8 * var(--px));
+}
+
+/* 並排的按鈕：左右的外框各佔一格，中間再空一格 */
+.featured .gap-2,
+.day-trip-stop .gap-2 {
+	gap: calc(3 * var(--px)) !important; /* 蓋過 Bootstrap 的 gap-2 */
+}
+
+.modal {
+	--bs-modal-footer-gap: calc(3 * var(--px));
+}
+
+/* 找景點：草地 */
+.spots {
+	--bs-secondary-color: #2c4426;
+	background: url('../../images/styles/pixel-grass.png') 0 0 / calc(32 * var(--px)) #8fd46a;
+}
+
+.spot-card .spot-photo {
+	border-bottom: var(--px) solid var(--ink);
+}
+
+/* 馬賽克：疊在照片上，和照片一樣鋪滿（js/styles/pixel.js） */
+.spot-photo canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+/* 降雨機率：遊戲的體力條，一格是 10%；--rain 由 js/ui.js 設定 */
+.fact-rain dd::after {
+	content: '';
+	display: block;
+	width: 6.25rem;
+	height: 0.75rem;
+	margin-top: 0.25rem;
+	background: repeating-linear-gradient(90deg, transparent 0 0.5rem, #fffdf6 0 0.625rem), linear-gradient(90deg, #2b7fd6 var(--rain), #cdd3e6 0);
+	box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* 我的行程：木頭地板，上緣是草地的邊 */
+.trips {
+	padding-top: calc(8 * var(--px) + 2.5rem) !important; /* 蓋過 Bootstrap 的 py-5，留位置給草地 */
+	background: url('../../images/styles/pixel-edge.png') 0 0 / calc(64 * var(--px)) repeat-x, url('../../images/styles/pixel-wood.png') 0 0 / calc(32 * var(--px)) #80502c;
+	color: var(--paper);
+}
+
+.trip-card,
+.empty-box {
+	background: var(--paper);
+	color: var(--ink);
+}
+
+.trip-card .ticket-name {
+	margin-bottom: 1rem;
+}
+
+/* 每一站是一塊方磚，中間用虛線連起來；一日遊面板的線也一樣 */
+.trip-stop {
+	padding-left: 2rem;
+}
+
+.trip-stop::before {
+	z-index: 1;
+	top: 0.25rem;
+	width: 1.125rem;
+	height: 1.125rem;
+	border: var(--px) solid var(--ink);
+	border-radius: 0;
+	background: var(--type-color);
+}
+
+.trip-stop:not(:last-child)::after {
+	left: calc(0.5625rem - var(--px) / 2);
+	border-left: var(--px) dashed var(--ink);
+}
+
+.day-trip-stop:not(:last-child)::before {
+	left: calc(1rem - var(--px) / 2);
+	border-left: var(--px) dashed var(--ink);
+}
+
+.trip-stamp {
+	width: 8rem;
+	height: 6.5rem;
+	border: var(--px) dashed #8a5531;
+	border-radius: 0;
+	color: var(--ink);
+}
+
+.trip-stamp:hover {
+	background-color: #ffe7a3;
+}
+
+/* 去過了：變成一塊金色的牌子 */
+.btn-check:checked + .trip-stamp {
+	padding: 0;
+	background: var(--accent);
+	box-shadow: inset 0 var(--px) #fff0a6, inset 0 calc(-1 * var(--px)) #dd9d12, var(--frame);
+	color: var(--ink);
+	font-size: 1.5rem;
+	transform: none;
+}
+
+/* 一日遊面板 */
+.day-trip .offcanvas-header {
+	background: var(--window);
+}
+
+.day-trip .offcanvas-title {
+	color: #fff;
+}
+
+.day-trip .btn-close {
+	filter: invert(1);
+}
+
+/* 頁尾：上緣是星空；星星不放在字的後面，才不會看不清楚 */
+.site-footer {
+	background: var(--ink);
+}
+
+.site-footer::before {
+	display: block;
+	height: calc(24 * var(--px));
+	background: url('../../images/styles/pixel-stars.png') 0 0 / calc(96 * var(--px));
+}

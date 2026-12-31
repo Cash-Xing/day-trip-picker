@@ -305,6 +305,9 @@ function createFactsEl({ weather, stay, stayGuess }) {
 	}
 	if (weather) {
 		addFact('降雨機率', `${weather.rain}%`)
+		// 像素冒險風格會在這一格畫體力條，--rain 是長度
+		facts.firstElementChild.className = 'fact-rain'
+		facts.style.setProperty('--rain', `${weather.rain}%`)
 		addFact('最高溫', `${Math.round(weather.temp)}°C`)
 	}
 	addFact(stayGuess ? '停留（估計）' : '停留', formatDuration(stay))

@@ -18,8 +18,9 @@
 		<link href="./css/styles/night.css" rel="stylesheet" data-style="night" disabled />
 		<link href="./css/styles/map.css" rel="stylesheet" data-style="map" disabled />
 		<link href="./css/styles/vertical.css" rel="stylesheet" data-style="vertical" disabled />
+		<link href="./css/styles/pixel.css" rel="stylesheet" data-style="pixel" disabled />
 		<!-- 頁籤列的字：&text= 只下載這幾個字。要放在各風格的後面，瀏覽器才會先用這一份 -->
-		<link href="https://fonts.googleapis.com/css2?family=Huninn&family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@900&family=Noto+Serif+TC:wght@900&family=WDXL+Lubrifont+TC&text=更換風格水彩車票月台站牌夜市招登山地圖直排雜誌&display=swap" rel="stylesheet" />
+		<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Huninn&family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@900&family=Noto+Serif+TC:wght@900&family=WDXL+Lubrifont+TC&text=更換風格水彩車票月台站牌夜市招登山地圖直排雜誌像素冒險&display=swap" rel="stylesheet" />
 		<!-- 放在 <head>：畫面出現前就先套用上次選的風格 -->
 		<script src="./js/style-load.js"></script>
 	</head>
@@ -34,6 +35,7 @@
 					<button class="style-tab" type="button" data-style="night" aria-pressed="false">夜市招牌</button>
 					<button class="style-tab" type="button" data-style="map" aria-pressed="false">登山地圖</button>
 					<button class="style-tab" type="button" data-style="vertical" aria-pressed="false">直排雜誌</button>
+					<button class="style-tab" type="button" data-style="pixel" aria-pressed="false">像素冒險</button>
 				</div>
 			</div>
 			<p class="style-status" id="styleStatus" role="status"></p>
@@ -197,6 +199,20 @@
 						</div>
 					</div>
 					<div class="container form-place"></div>
+				</header>
+			</template>
+
+			<template id="hero-pixel">
+				<header class="hero">
+					<div class="container">
+						<h1>今天去哪玩？</h1>
+						<!-- data-bs-theme：這一塊用 Bootstrap 的深色模式，選單的箭頭和日曆圖示才會是白色 -->
+						<div class="pixel-window form-place" data-bs-theme="dark">
+							<p class="lead">來吧！今天讓我來決定去哪玩！不用多想，來趟心靈充電之旅！</p>
+						</div>
+					</div>
+					<div class="pixel-train" aria-hidden="true"></div>
+					<div class="pixel-hiker" aria-hidden="true"></div>
 				</header>
 			</template>
 			<script src="./js/style-switch.js"></script>
@@ -367,6 +383,7 @@
 		<script src="./js/styles/platform.js"></script>
 		<script src="./js/styles/map.js"></script>
 		<script src="./js/styles/vertical.js"></script>
+		<script src="./js/styles/pixel.js"></script>
 		<script src="./js/main.js?v=3"></script>
 	</body>
 </html>
