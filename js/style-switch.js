@@ -8,11 +8,13 @@ let wantedStyle = savedStyle // 最後按的是哪一種；連按好幾個時，
 let drawnSpot = null // 最近一次抽到的景點，還沒抽過是 null
 
 // 各風格自己的動作寫在 js/styles 裡，時間到了就執行，沒寫的風格不會有動作
-// listed：景點列表更新了；featured：精選輪播換了景點；drawing：抽籤時每換一個景點名稱；drawn：抽到了，會拿到那個景點
+// listed：景點列表更新了；featured：精選輪播換了景點
+// drawing：抽籤時每換一個景點名稱；decided：名稱停下來了；drawn：抽到了，會拿到那個景點
 const styleEffects = {}
 
+// 把動作的結果傳回去，main.js 才能用 await 等它做完
 function runEffect(moment, value) {
-	styleEffects[currentStyle]?.[moment]?.(value)
+	return styleEffects[currentStyle]?.[moment]?.(value)
 }
 
 // 選到的頁籤打勾；手機放不下全部的頁籤，所以把選到的捲到中間

@@ -19,8 +19,9 @@
 		<link href="./css/styles/map.css" rel="stylesheet" data-style="map" disabled />
 		<link href="./css/styles/vertical.css" rel="stylesheet" data-style="vertical" disabled />
 		<link href="./css/styles/pixel.css" rel="stylesheet" data-style="pixel" disabled />
+		<link href="./css/styles/anime.css" rel="stylesheet" data-style="anime" disabled />
 		<!-- 頁籤列的字：&text= 只下載這幾個字。要放在各風格的後面，瀏覽器才會先用這一份 -->
-		<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Huninn&family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@900&family=Noto+Serif+TC:wght@900&family=WDXL+Lubrifont+TC&text=更換風格水彩車票月台站牌夜市招登山地圖直排雜誌像素冒險&display=swap" rel="stylesheet" />
+		<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Huninn&family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@900&family=Noto+Serif+TC:wght@900&family=Reggae+One&family=WDXL+Lubrifont+TC&text=更換風格水彩車票月台站牌夜市招登山地圖直排雜誌像素冒險動漫怪獸&display=swap" rel="stylesheet" />
 		<!-- 放在 <head>：畫面出現前就先套用上次選的風格 -->
 		<script src="./js/style-load.js"></script>
 	</head>
@@ -36,6 +37,7 @@
 					<button class="style-tab" type="button" data-style="map" aria-pressed="false">登山地圖</button>
 					<button class="style-tab" type="button" data-style="vertical" aria-pressed="false">直排雜誌</button>
 					<button class="style-tab" type="button" data-style="pixel" aria-pressed="false">像素冒險</button>
+					<button class="style-tab" type="button" data-style="anime" aria-pressed="false">動漫怪獸</button>
 				</div>
 			</div>
 			<p class="style-status" id="styleStatus" role="status"></p>
@@ -215,6 +217,22 @@
 					<div class="pixel-hiker" aria-hidden="true"></div>
 				</header>
 			</template>
+
+			<template id="hero-anime">
+				<header class="hero">
+					<div class="container">
+						<h1 data-text="今天去哪玩？">今天去哪玩？</h1>
+						<p class="lead">來吧！今天讓我來決定去哪玩！<br />不用多想，來趟心靈充電之旅！</p>
+						<img class="guide" src="./images/styles/anime-guide.svg" alt="" width="1100" height="1000" />
+						<div class="form-place"></div>
+					</div>
+					<!-- 抽籤時的特寫：平常藏起來，由 js/styles/anime.js 打開。抽到的結果，按鈕下面的文字會念出來，所以這裡不用念 -->
+					<div class="cutin" aria-hidden="true" hidden>
+						<b class="cutin-shout">吼！就去這裡！</b>
+						<span class="cutin-name"></span>
+					</div>
+				</header>
+			</template>
 			<script src="./js/style-switch.js"></script>
 
 			<!-- 精選輪播：讀到景點後才顯示，照片和車票由 js/carousel.js 產生；照片不放在 container 裡，才會滿版 -->
@@ -384,6 +402,7 @@
 		<script src="./js/styles/map.js"></script>
 		<script src="./js/styles/vertical.js"></script>
 		<script src="./js/styles/pixel.js"></script>
+		<script src="./js/styles/anime.js"></script>
 		<script src="./js/main.js?v=3"></script>
 	</body>
 </html>

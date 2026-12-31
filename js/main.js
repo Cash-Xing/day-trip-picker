@@ -320,7 +320,8 @@ drawBtn.addEventListener('click', () => {
 
 	isDrawing = true
 	drawStatusEl.textContent = '抽籤中…'
-	playDraw([...names, drawn.name], () => {
+	playDraw([...names, drawn.name], async () => {
+		await runEffect('decided') // 動漫怪獸的特寫播完，才往下打開面板；其他風格不用等
 		drawnSpot = drawn
 		runEffect('drawn', drawn)
 		isDrawing = false

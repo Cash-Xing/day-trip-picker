@@ -154,6 +154,17 @@ section {
 	outline-color: #ffd83d;
 }
 
+/* 動漫怪獸：左右斜切，下緣是黃黑的警戒線 */
+.style-tab[data-style='anime'] {
+	padding: 0 1.25rem 0.35rem;
+	border-radius: 0;
+	background: repeating-linear-gradient(-45deg, #1b1a3a 0 0.35rem, #ffd93b 0 0.7rem) 0 100% / 100% 0.45rem no-repeat, #ffd93b;
+	clip-path: polygon(0.6rem 0, 100% 0, calc(100% - 0.6rem) 100%, 0 100%);
+	color: #1b1a3a;
+	font-family: 'Reggae One', sans-serif;
+	font-size: 1.15rem;
+}
+
 /* 平常是空的，風格讀不到時才有文字 */
 .style-status {
 	margin: 0;

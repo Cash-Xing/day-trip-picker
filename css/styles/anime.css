@@ -1,0 +1,807 @@
+/* 動漫怪獸：傍晚從海裡走出來的大怪獸、漫畫的分格和擬聲字、黃黑的警戒線 */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+/* 標題和擬聲字的字型，筆畫像爪痕；&text= 只下載會用到的字。驚嘆號在這個字型裡像箭頭，所以沒有下載，會改用內文的字型 */
+@import url('https://fonts.googleapis.com/css2?family=Reggae+One&text=今天去哪玩？精選景點找我的行程一日遊吼就這裡轟隆喀滋噓…哇嗚叩呼～&display=swap');
+
+:root {
+	--brand: #1b1a3a;
+	--brand-dark: #1b1a3a;
+	--accent: #ffd93b;
+	--ink: #1b1a3a;
+	--mist: #efe9fb;
+	--paper: #fff;
+	--nature: #18824a;
+	--food: #d9342b;
+	--museum: #3557c9;
+	--family: #b25a00;
+	--culture: #9a2f86;
+	--leisure: #0b7f93;
+	--red: #f43f55;
+	--night: #14132b;
+	--line: 0.2rem solid var(--ink); /* 墨線：對話框和卡片都用這一條 */
+	--slant: 3.5vw; /* 分格的斜線，左右兩端差多高 */
+	--hazard: repeating-linear-gradient(-45deg, var(--ink) 0 0.75rem, var(--accent) 0 1.5rem); /* 警戒線：怪獸出沒，每一區的分界和特寫都用這一條 */
+	--title-font: 'Reggae One', 'Noto Sans TC', sans-serif;
+	--dots: radial-gradient(circle, currentcolor 28%, transparent 32%) 0 0 / 0.6rem 0.6rem; /* 網點：漫畫的灰色和陰影是用小圓點印的 */
+	/* Bootstrap 的按鈕、輸入框、標籤和視窗都用這三個圓角 */
+	--bs-border-radius: 0.3rem;
+	--bs-border-radius-sm: 0.3rem;
+	--bs-border-radius-lg: 0.3rem;
+}
+
+body {
+	font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+	paint-order: stroke fill; /* 有外框的字，先畫外框再填顏色，字才不會變細 */
+}
+
+/* 標題都用這種字。它只有一種粗細，瀏覽器硬加粗會糊掉，所以關掉 */
+.site-nav .navbar-brand,
+.hero h1,
+.section-title,
+.cutin-shout,
+.day-trip .offcanvas-title,
+.site-footer .h4 {
+	font-family: var(--title-font);
+	font-synthesis: none;
+}
+
+.site-nav {
+	border-bottom: var(--line);
+}
+
+.site-nav .navbar-brand i {
+	color: var(--red);
+}
+
+.site-nav .nav-link {
+	color: var(--ink);
+	font-weight: 700;
+}
+
+/* 首屏：傍晚的海邊 */
+.hero {
+	overflow: hidden;
+	background: #4a2f86 url('../../images/styles/anime-dusk.webp') 72% 0 / cover;
+}
+
+/* 由上到下是標題、對話框、表單；怪獸和對話框放在同一格，一個靠右、一個靠左 */
+.hero > .container {
+	display: grid;
+	grid-template-columns: 100%; /* 和畫面一樣寬；沒寫的話，字放大時表單會把這一欄撐寬 */
+	isolation: isolate; /* 讓怪獸的 z-index: -1 只在這裡面有用，不會跑到背景圖的後面 */
+	padding-block: 1.25rem calc(var(--slant) + 1.5rem); /* 下緣會被下一區的斜線蓋住，多留一點 */
+}
+
+/* 標題：紅字有白色的外框，再疊一行一樣的字在後面，畫更粗的墨線 */
+.hero h1 {
+	position: relative;
+	grid-area: 1 / 1;
+	width: fit-content;
+	margin: 0.1em 0 0 0.12em;
+	color: var(--red);
+	font-size: min(13.8vw, 6.5rem);
+	line-height: 1.2;
+	-webkit-text-stroke: 0.22em #fff;
+	rotate: -3deg;
+}
+
+.hero h1::before {
+	content: attr(data-text) / ''; /* 斜線後面是給螢幕閱讀器的文字，留空才不會念兩次 */
+	position: absolute;
+	z-index: -1;
+	inset: 0;
+	-webkit-text-stroke: 0.38em var(--ink);
+}
+
+.hero .lead {
+	position: relative;
+	grid-area: 2 / 1;
+	place-self: start;
+	width: calc(7.1em + 2.5rem); /* 手機版一行剛好 7 個字，兩句話都斷在完整的地方 */
+	margin: 3.5vw 0 0;
+	padding: 1rem 1.05rem;
+	border: var(--line);
+	border-radius: 2.75rem / 50%;
+	background: #fff;
+	font-size: clamp(0.85rem, 4.1vw, 1rem);
+	font-weight: 700;
+	text-align: center;
+}
+
+/* 對話框的尾巴，指向怪獸的嘴巴：手機版的嘴巴在右下方，所以往下轉 */
+.hero .lead::after {
+	content: '';
+	position: absolute;
+	top: calc(100% - 0.4rem);
+	left: calc(100% - 2.65rem);
+	width: 1.75rem;
+	height: 1.35rem;
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 32'%3E%3Cpath d='M0 3C16 8 32 7 46 2 38 16 22 27 0 29' fill='%23fff' stroke='%231b1a3a' stroke-width='3.2' stroke-linejoin='round'/%3E%3C/svg%3E") 0 0 / 100% 100%;
+	rotate: 60deg;
+}
+
+/* 怪獸腳邊的小鎮剛好站在表單上面，房子小，怪獸看起來才大 */
+.guide {
+	z-index: -1;
+	grid-area: 2 / 1;
+	justify-self: end;
+	width: min(84vw, 29rem);
+	height: auto;
+	margin: 1.25rem -0.75rem 0 0;
+}
+
+@media (min-width: 768px) {
+	.hero .lead {
+		width: auto;
+		max-width: 24rem; /* 景點名稱很長時換行，才不會蓋住怪獸 */
+		padding: 1.25rem 1.5rem; /* 一行 14 個字，直立的大平板剛好放得下 */
+		font-size: 1.25rem;
+	}
+}
+
+/* 電腦版：怪獸站在標題和對話框的右邊，表單排成一列（和月台站牌相同的寫法） */
+@media (min-width: 992px) {
+	.hero {
+		--guide: clamp(20rem, 100svh - 23.5rem, 34rem); /* 怪獸的高度：扣掉頁籤、導覽列、表單和留白，整個首屏剛好一個畫面高 */
+	}
+
+	.hero > .container {
+		grid-template-rows: auto 1fr; /* 第一列只有標題的高度，對話框才會往上移到怪獸嘴巴的旁邊 */
+	}
+
+	.hero h1 {
+		font-size: min(8.6vw, 15svh, 9rem);
+	}
+
+	.hero .lead {
+		justify-self: end;
+		margin: 6svh calc(var(--guide) * 1.1) 0 0; /* 圖的寬是高的 1.1 倍，讓開這麼多，對話框就會停在怪獸的左邊 */
+	}
+
+	.hero .lead::after {
+		top: 32%;
+		left: calc(100% - 0.3rem);
+		width: 3rem;
+		height: 2rem;
+		rotate: none;
+	}
+
+	.guide {
+		grid-row: 1 / 3;
+		width: auto;
+		height: var(--guide);
+		margin: 0;
+	}
+
+	.plan-panel > .row {
+		display: grid;
+		grid-template-columns: 1fr 1.2fr 1.5fr 1.4fr;
+		align-items: end;
+		gap: 0.5rem 1.25rem;
+		margin: 0;
+	}
+
+	.plan-panel > .row > * {
+		width: auto;
+		margin: 0;
+		padding: 0;
+	}
+
+	/* 按鈕和說明文字原本包在同一格，這樣寫才能分開排 */
+	.plan-panel > .row > :last-child {
+		display: contents;
+	}
+
+	#drawStatus {
+		grid-column: 1 / -1;
+		margin: 0 !important;
+	}
+}
+
+/* 墨線：大的用粗線，小的用細線 */
+.plan-panel,
+.spot-card,
+.trip-card,
+.empty-box,
+.modal-content {
+	border: var(--line);
+	border-radius: 0;
+	background: #fff;
+}
+
+.form-control,
+.form-select,
+.spot-card > .badge,
+.spot-badge,
+.spot-notice,
+.day-trip .btn-close,
+.day-trip-number,
+.day-trip-lunch,
+.day-trip-stop .spot-photo,
+.restaurants,
+.restaurant .spot-photo {
+	border: 0.14rem solid var(--ink);
+}
+
+.form-label {
+	font-weight: 700;
+}
+
+.btn {
+	--bs-btn-border-width: 0.14rem;
+	--bs-btn-font-weight: 700;
+}
+
+.btn-accent {
+	--bs-btn-border-color: var(--ink);
+	--bs-btn-hover-border-color: var(--ink);
+	--bs-btn-active-border-color: var(--ink);
+}
+
+.btn-outline-brand {
+	--bs-btn-bg: #fff;
+}
+
+/* 抽籤時的特寫：一條斜的色帶橫過畫面，左邊是怪獸的臉，右邊是景點名稱 */
+.cutin {
+	--mouth: 35%; /* 嘴巴在色帶的哪裡，光束從這裡噴出來 */
+	position: fixed;
+	z-index: 1040; /* 蓋住導覽列（1020），但在一日遊面板（1045）的下面 */
+	top: 50%;
+	left: -5vw; /* 左右各多出一點，轉斜之後才不會露出角 */
+	width: 110vw;
+	min-height: clamp(12rem, 30vw, 21rem); /* 名稱很長時會再高一點 */
+	display: grid;
+	align-content: center;
+	gap: 0.5rem;
+	overflow: hidden;
+	padding: 1rem 7% 1rem 50%;
+	border-block: 0.9rem solid;
+	border-image: var(--hazard) 14; /* 上下的邊框改用警戒線的圖案，14 是從圖案的邊緣取多寬 */
+	outline: 0.3rem solid var(--ink);
+	background: url('../../images/styles/anime-lines.svg') 0 0 / 100% 100%, linear-gradient(100deg, #8a2da8, #4a1f86 50%, #241b55);
+	box-shadow: 0 0 0 100vmax #1b1a3a80; /* 影子放到很大，後面的畫面就會變暗 */
+	color: #fff;
+	font-size: min(6vw, 3.5rem);
+	font-weight: 900;
+	line-height: 1.2;
+	-webkit-text-stroke: 0.25em var(--ink);
+	pointer-events: none; /* 播到一半也可以按別的東西 */
+	translate: 0 -50%; /* 往上移自己的一半，才會在正中間 */
+	rotate: -5deg;
+	animation: cutin-open 0.18s ease-out;
+}
+
+/* 和首屏同一張圖，放大到只看得到臉，再左右翻面，嘴巴才會對著景點名稱；網址最後的 #face 會換成張開嘴巴的臉，也把石虎、火車和小鎮藏起來 */
+.cutin::before {
+	content: '';
+	position: absolute;
+	inset: 0 45% 0 0;
+	background: url('../../images/styles/anime-guide.svg#face') 47% 41% / auto 233% no-repeat;
+	scale: -1 1;
+	animation: cutin-face 0.45s cubic-bezier(0.1, 0.8, 0.2, 1);
+}
+
+/* 名稱停下來的那一刻，從嘴巴噴出光束：以嘴巴為圓心的扇形，中間最亮 */
+.is-decided::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: conic-gradient(from 48deg at var(--mouth) 66%, transparent, #ff9d2e 4deg, #ffe45c 12deg, #fff 26deg 42deg, #ffe45c 56deg, #ff9d2e 64deg, transparent 68deg);
+	animation: cutin-beam 0.2s ease-in;
+}
+
+.cutin > * {
+	position: relative;
+	z-index: 1; /* 蓋在光束上面 */
+	text-wrap: balance;
+}
+
+.cutin-shout {
+	color: var(--accent);
+	visibility: hidden;
+}
+
+.is-decided .cutin-shout {
+	visibility: visible;
+	animation: cutin-shout 0.22s ease-in;
+}
+
+/* 噴出光束的同時，整條色帶跟著震動 */
+.is-decided {
+	animation: cutin-open 0.18s ease-out, cutin-shake 0.4s linear;
+}
+
+@keyframes cutin-open {
+	from {
+		scale: 1 0;
+	}
+}
+
+@keyframes cutin-face {
+	from {
+		translate: -60% 0;
+	}
+}
+
+@keyframes cutin-beam {
+	from {
+		clip-path: inset(0 calc(100% - var(--mouth)) 0 0);
+	}
+	to {
+		clip-path: inset(0);
+	}
+}
+
+@keyframes cutin-shake {
+	20%,
+	60% {
+		transform: translateY(-0.6rem);
+	}
+	40%,
+	80% {
+		transform: translateY(0.6rem);
+	}
+}
+
+@keyframes cutin-shout {
+	from {
+		opacity: 0;
+		scale: 1.8;
+	}
+}
+
+.section-title {
+	margin-bottom: 1rem;
+	color: inherit;
+	font-size: clamp(2.4rem, 5.4vw, 3.75rem);
+	rotate: -2deg;
+}
+
+/* 漫畫的分格：每一區的上緣切成斜的，往上疊在前一區上面 */
+.featured,
+.spots,
+.trips,
+.site-footer {
+	position: relative;
+	margin-top: calc(-1 * var(--slant) - 1px); /* 多疊 1px，最左邊才不會露出一條細縫 */
+	padding-block: calc(var(--slant) + 3.5rem) !important; /* 蓋過 Bootstrap 的 pt-5、py-5 */
+	clip-path: polygon(0 var(--slant), 100% 0, 100% 100%, 0 100%);
+	scroll-margin-top: calc(2.25rem - var(--slant)); /* 從導覽列跳過來時，斜線藏在導覽列後面 */
+}
+
+/* 沿著斜的上緣拉一條警戒線：先塗一條深色的底，中間再畫黃黑的斜紋。上面多畫一截，再由 clip-path 切齊，才不會露出縫 */
+.featured::after,
+.spots::after,
+.trips::after,
+.site-footer::after {
+	content: '';
+	position: absolute;
+	inset: calc(var(--slant) - 0.3rem) 0 auto;
+	height: 1.6rem;
+	background: var(--hazard) 0 0.55rem / 100% 0.8rem no-repeat, var(--ink);
+	transform: skewY(-2deg); /* 寬 100、高 3.5 的斜線剛好是 2 度 */
+	transform-origin: 0 0;
+}
+
+/* 精選：像在線上看動畫，景點名稱是字幕，路線是播放進度 */
+.featured {
+	background: var(--night);
+	color: #fff;
+}
+
+.featured .spot-photo::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(transparent 35%, #0b0a1cd9); /* 下半部暗一點，字幕才看得清楚 */
+}
+
+.featured .ticket {
+	--bs-secondary-color: #fff;
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+}
+
+.featured .ticket-info {
+	padding: 0 0 0.75rem;
+	font-weight: 700;
+	-webkit-text-stroke: 0.25em var(--night);
+}
+
+.featured .ticket-info .bi,
+.featured .badge {
+	-webkit-text-stroke: 0;
+}
+
+.featured .spot-type {
+	color: var(--accent);
+}
+
+.featured .ticket-name {
+	font-size: clamp(1.9rem, 4.6vw, 3.6rem);
+	-webkit-text-stroke: 0.2em var(--night);
+}
+
+.featured .ticket-stub {
+	width: auto;
+	padding: 0;
+}
+
+.featured .ticket-stub .btn {
+	--bs-btn-padding-x: 1.75rem;
+}
+
+@media (min-width: 576px) {
+	/* 扣掉導覽列、標題和下面的播放按鈕（20rem），一個畫面才看得完 */
+	.featured .spot-photo {
+		height: clamp(20rem, min(60vw, 100svh - 20rem), 56rem);
+	}
+
+	.featured .swiper-slide > .container {
+		bottom: 1.5rem;
+	}
+
+	.featured .ticket,
+	.featured .ticket-name {
+		max-width: none;
+		margin-inline: auto;
+	}
+}
+
+/* 播放進度：一段是一個景點，中間空一格；播過的疊上紅色 */
+.featured-route {
+	background: none;
+}
+
+.featured-stops,
+.featured-stops::before {
+	background: linear-gradient(90deg, currentcolor calc(100% - 0.3rem), transparent 0) 0 50% / calc(100% / var(--stops)) 0.35rem repeat-x;
+}
+
+.featured-stops {
+	height: 2.5rem;
+	color: #ffffff59;
+}
+
+.featured-stops::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	color: var(--red);
+	clip-path: inset(0 calc(100% - (var(--stop) + 0.5) * 100% / var(--stops)) 0 0); /* 右邊還沒播到的部分裁掉 */
+}
+
+.featured-train {
+	bottom: calc(50% - 0.6rem);
+	width: 1.2rem;
+	aspect-ratio: 1;
+	border: 0.2rem solid #fff;
+	border-radius: 50%;
+	background: var(--red);
+}
+
+/* 播放、上一個、下一個：移到進度的下面，和影片播放器一樣 */
+.featured .section-title + .d-flex {
+	position: absolute;
+	bottom: calc(var(--slant) + 0.75rem);
+	left: 1rem;
+}
+
+.featured .section-title + .d-flex .btn {
+	--bs-btn-bg: transparent;
+	--bs-btn-border-color: transparent;
+	--bs-btn-color: #fff;
+	--bs-btn-hover-bg: #ffffff26;
+	--bs-btn-hover-border-color: transparent;
+	--bs-btn-active-bg: #ffffff40;
+	--bs-btn-active-border-color: transparent;
+	--bs-btn-font-size: 1.35rem;
+	--bs-btn-padding-x: 0.5rem;
+	--bs-btn-padding-y: 0.2rem;
+}
+
+.featured .btn:focus-visible {
+	outline-color: #fff;
+}
+
+/* 找景點：漫畫的一頁。上一區是深色的，所以警戒線的後面也塗深色（178deg 和斜線平行），斜邊才不會透出白色的細線 */
+.spots {
+	background: linear-gradient(178deg, var(--ink) calc(var(--slant) + 0.5rem), #fff 0);
+}
+
+/* 右上角的網點，也跟著斜線轉 2 度，上緣剛好藏在警戒線的後面 */
+.spots::before {
+	content: '';
+	position: absolute;
+	z-index: -1;
+	inset: calc(var(--slant) + 0.5rem) 0 0;
+	background: var(--dots);
+	color: #d9c8f5;
+	mask-image: linear-gradient(200deg, #000, transparent 26rem);
+	transform: skewY(-2deg);
+	transform-origin: 0 0;
+}
+
+.spot-card .spot-photo {
+	overflow: visible; /* 擬聲字可以超出照片 */
+	border-radius: 0;
+}
+
+/* 照片的下緣也切成斜的：蓋上一塊白色的三角形，邊緣是墨線 */
+.spot-card .spot-photo::after {
+	content: '';
+	position: absolute;
+	inset: auto 0 -1px;
+	height: 2.25rem;
+	background: linear-gradient(to bottom right, transparent calc(50% - 0.21rem), var(--ink) calc(50% - 0.2rem) 50%, #fff calc(50% + 1px));
+}
+
+/* 擬聲字：怪獸到了每一種景點，發出不一樣的聲音 */
+.spot-card .spot-photo::before {
+	content: var(--sound) / '';
+	position: absolute;
+	z-index: 1;
+	right: 0.4rem;
+	bottom: 0;
+	color: #fff;
+	font: 400 3.5rem / 1 var(--title-font);
+	-webkit-text-stroke: 0.2em var(--type-color);
+	rotate: -8deg;
+}
+
+[data-type='nature'] {
+	--sound: '轟隆';
+}
+
+[data-type='food'] {
+	--sound: '喀滋';
+}
+
+[data-type='museum'] {
+	--sound: '噓…';
+}
+
+[data-type='family'] {
+	--sound: '哇嗚';
+}
+
+[data-type='culture'] {
+	--sound: '叩叩';
+}
+
+[data-type='leisure'] {
+	--sound: '呼～';
+}
+
+.spot-card .ticket-info {
+	padding-top: 0.75rem;
+}
+
+.ticket-name {
+	font-size: 1.55rem;
+	font-weight: 900;
+}
+
+/* 每一欄的左邊都有一條直線，往左移一點，每一行的第一條就會被裁掉 */
+.ticket-facts {
+	overflow: hidden;
+	column-gap: 0;
+	margin-inline: -1rem;
+}
+
+.ticket-facts > div {
+	margin-left: -2px;
+	padding-inline: 1rem;
+	border-left: 2px solid var(--ink);
+}
+
+.ticket-facts dd {
+	font-size: 1.35rem;
+	font-weight: 900;
+}
+
+/* 我的行程：四格漫畫，一站一格；背景慢慢變成晚上 */
+.trips {
+	background: linear-gradient(#fff, #efe6fb 35%, #bfaee2);
+}
+
+.trip-card .ticket-info {
+	padding: 0;
+}
+
+/* 交通方式靠右，日期會自己讓開 */
+.trip-card .ticket-info > .text-brand {
+	float: right;
+	padding: 0.6rem 1rem;
+	color: #fff;
+}
+
+.trip-card .ticket-name {
+	margin: 0;
+	padding: 0.6rem 1rem;
+	background: var(--ink);
+	color: #fff;
+	font-size: 1.35rem;
+}
+
+.trip-card .ticket-info > .btn {
+	margin: 1rem 1rem 0 !important; /* 蓋過 Bootstrap 的 mb-3 */
+}
+
+.trip-card .ticket-info > .mb-2 {
+	margin: 1rem !important;
+}
+
+.trip-card ol {
+	counter-reset: stop;
+}
+
+.trip-stop {
+	align-content: center;
+	min-height: 4rem;
+	padding: 0.6rem 1rem 0.6rem 4rem;
+	border-bottom: var(--line);
+	background: linear-gradient(90deg, #fff 45%, #fff0 140%), var(--dots);
+	color: color-mix(in srgb, var(--type-color) 45%, #fff); /* 網點的顏色 */
+}
+
+.trip-stop > strong {
+	color: var(--ink);
+	font-weight: 900;
+}
+
+.trip-stop::before {
+	content: counter(stop);
+	counter-increment: stop;
+	inset-block: 0;
+	display: grid;
+	place-content: center;
+	width: 3rem;
+	height: auto;
+	border: 0;
+	border-right: var(--line);
+	border-radius: 0;
+	background: var(--type-color);
+	color: #fff;
+	font-size: 1.4rem;
+	font-weight: 900;
+}
+
+.trip-stop:not(:last-child)::after {
+	display: none;
+}
+
+.trip-card .ticket-stub {
+	padding: 1rem;
+	border-top: var(--line);
+}
+
+@media (min-width: 576px) {
+	.trip-card .ticket-stub {
+		width: 10rem;
+		border-top: 0;
+		border-left: var(--line);
+	}
+}
+
+/* 戳章的圖換成怪獸的腳印：去過的地方就是怪獸踩過的地方 */
+.trip-stamp {
+	background-image: url('../../images/styles/anime-foot.svg');
+	font-weight: 700;
+}
+
+.btn-check:checked + .trip-stamp {
+	padding-top: 4.8rem; /* 字放在腳印的下面 */
+	border-radius: 0; /* 圓的會把兩邊的爪子切掉 */
+	color: #c81f3a;
+}
+
+/* 一日遊面板 */
+.day-trip {
+	--bs-offcanvas-border-width: 0.2rem;
+	--bs-offcanvas-border-color: var(--ink);
+}
+
+.day-trip .offcanvas-header {
+	border-bottom: var(--line);
+	background: url('../../images/styles/anime-lines.svg') 0 0 / 100% 100%, linear-gradient(100deg, #8a2da8, #4a1f86);
+}
+
+.day-trip .offcanvas-title {
+	color: #fff;
+	font-size: 1.7rem;
+	-webkit-text-stroke: 0.2em var(--ink);
+}
+
+.day-trip .btn-close {
+	background-color: #fff;
+	opacity: 1;
+}
+
+.day-trip-number {
+	line-height: 1.7rem; /* 扣掉上下的墨線 */
+}
+
+.day-trip-stop:not(:last-child)::before {
+	border-color: var(--ink);
+}
+
+.spot-notice,
+.day-trip-stop .spot-photo,
+.restaurants,
+.restaurant .spot-photo {
+	border-radius: 0;
+}
+
+.day-trip-lunch {
+	border-radius: 1rem;
+	background: #fff6cc;
+}
+
+/* 片尾：晚上，怪獸回海裡睡覺，背上的山看起來像一座島；資料來源像片尾的工作人員名單 */
+.site-footer {
+	padding-block: 0 2rem !important;
+	background: #0f1440;
+}
+
+.site-footer::before {
+	display: block;
+	height: clamp(15rem, 36vw, 34rem);
+	background: linear-gradient(transparent 75%, #0f1440), url('../../images/styles/anime-night.webp') 83% 40% / cover;
+}
+
+.site-footer .container {
+	max-width: 52rem;
+}
+
+.site-footer .row > * {
+	width: 100%;
+	text-align: center;
+}
+
+.site-footer dl {
+	grid-template-columns: 1fr 5fr;
+}
+
+.site-footer dt {
+	text-align: right;
+}
+
+.site-footer dd {
+	text-align: left;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.featured-stops::before {
+		transition: clip-path 0.8s ease-in-out;
+	}
+
+	/* 開頁時：標題彈出來，怪獸從下面出現，最後才說話 */
+	.hero h1 {
+		animation: pop 0.5s 0.1s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+	}
+
+	.guide {
+		animation: rise 0.6s 0.35s cubic-bezier(0.15, 0.9, 0.3, 1) both;
+	}
+
+	.hero .lead {
+		animation: pop 0.35s 0.85s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+	}
+
+	@keyframes pop {
+		from {
+			opacity: 0;
+			scale: 0.6;
+		}
+	}
+
+	@keyframes rise {
+		from {
+			opacity: 0;
+			transform: translateY(18%);
+		}
+	}
+}
