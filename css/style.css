@@ -130,6 +130,15 @@ section {
 	font-weight: 700;
 }
 
+/* 直排雜誌：白底黑字，左邊是紅色的書背 */
+.style-tab[data-style='vertical'] {
+	padding-left: 1.25rem;
+	background: linear-gradient(#c4122f 0 0) 0 0 / 0.45rem 100% no-repeat, #fff;
+	color: #1a1a1a;
+	font-family: 'Noto Serif TC', serif;
+	font-weight: 900;
+}
+
 /* 平常是空的，風格讀不到時才有文字 */
 .style-status {
 	margin: 0;

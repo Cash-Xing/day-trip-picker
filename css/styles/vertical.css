@@ -1,0 +1,521 @@
+/* 直排雜誌：白底、封面照片、由上往下排的明體大標題，重點用紅色 */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@500;900&display=swap');
+
+:root {
+	--brand: #1a1a1a;
+	--brand-dark: #000;
+	--accent: #c4122f;
+	--ink: #1a1a1a;
+	--mist: #efefed;
+	--paper: #f5f5f3;
+	--nature: #2c6b46;
+	--food: #b5391d;
+	--museum: #2d4f86;
+	--family: #8f5a00;
+	--culture: #7c2f62;
+	--leisure: #1f6472;
+	--title-font: 'Noto Serif TC', 'PMingLiU', serif; /* 明體 */
+	/* Bootstrap 的按鈕、輸入框、標籤和視窗都用這三個圓角，一起改成方角 */
+	--bs-border-radius: 0;
+	--bs-border-radius-sm: 0;
+	--bs-border-radius-lg: 0;
+}
+
+body {
+	font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+}
+
+/* 標題和數字都用最粗的明體 */
+.site-nav .navbar-brand,
+.hero h1,
+.section-title,
+.ticket-name,
+.ticket-facts dd,
+.trip-stop strong,
+.day-trip .offcanvas-title,
+.day-trip-stop h3,
+.day-trip-number,
+.site-footer .h4 {
+	font-family: var(--title-font);
+	font-weight: 900 !important; /* 蓋過 Bootstrap 的 fw-bold */
+}
+
+/* 導覽列：紅色的刊名 */
+.site-nav {
+	padding-block: 0.9rem;
+}
+
+.site-nav .navbar-brand {
+	color: var(--accent);
+	font-size: clamp(1.3rem, 5.6vw, 1.6rem);
+	letter-spacing: 0.06em;
+}
+
+.site-nav .navbar-brand i,
+.site-footer .h4 i {
+	display: none;
+}
+
+.site-nav .nav-link {
+	color: var(--ink);
+}
+
+.site-nav .nav-link:hover {
+	color: var(--accent);
+}
+
+/* 首屏：左邊是滿版的封面照片，右邊是直排的標題 */
+.hero {
+	overflow: hidden;
+	background: #fff;
+}
+
+.hero > .container {
+	padding-block: 1.5rem;
+}
+
+.cover {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto; /* 標題要多寬就多寬，剩下的都給照片 */
+}
+
+.cover-text {
+	padding: 1.25rem 0.75rem 1.5rem;
+	writing-mode: vertical-rl; /* 字由上往下排，下一段排在左邊 */
+}
+
+.cover h1 {
+	font-size: min(5.4rem, 11.5svh, 21vw);
+	line-height: 1.12;
+}
+
+.cover .lead {
+	margin: 0.4rem 0.75rem 0 0;
+	font-family: var(--title-font);
+	font-size: min(1.1rem, 5.5vw); /* 瀏覽器的字放大時，也不會把照片擠掉 */
+	font-weight: 500;
+	letter-spacing: 0.12em;
+	line-height: 1.9;
+}
+
+.cover-photo {
+	aspect-ratio: auto; /* 和標題一樣高 */
+}
+
+/* 照片的說明：貼在右上角的白色紙條 */
+.cover figcaption {
+	position: absolute;
+	top: 0;
+	right: 0;
+	max-height: 100%;
+	padding: 0.75rem 0.4rem;
+	background: #fff;
+	font-size: 0.85rem;
+	letter-spacing: 0.12em;
+	writing-mode: vertical-rl;
+}
+
+.plan-panel {
+	padding: 0 !important; /* 蓋過 Bootstrap 的 p-4 */
+	border: 0;
+}
+
+@media (min-width: 992px) {
+	.cover-text {
+		padding: 2.5rem max(3rem, 50vw - 660px) 2.5rem 3.5rem;
+	}
+
+	/* 封面剛好一個畫面高：扣掉頁籤列、導覽列（4.8rem）和上下的留白（5rem），剩下的平分給 6 個字 */
+	.cover h1 {
+		font-size: clamp(4rem, (100svh - var(--bar) - 9.8rem) / 6, 9.25rem);
+	}
+
+	.cover .lead {
+		margin-right: 2.25rem;
+		font-size: 1.35rem;
+	}
+
+	.cover figcaption {
+		padding: 1rem 0.75rem;
+	}
+
+	/* 表單：疊在照片的左下角，像從照片剪掉一塊 */
+	.hero > .container {
+		position: absolute;
+		inset: auto 0 0;
+		padding-block: 0;
+	}
+
+	.plan-panel {
+		position: relative;
+		z-index: 0;
+		width: 50%;
+		padding: 1.75rem 2rem 0.5rem 0 !important;
+	}
+
+	/* 白色的底，往左延伸到畫面的邊 */
+	.plan-panel::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0 0 0 -50vw;
+		background: #fff;
+	}
+}
+
+/* 寬一點的螢幕：表單排成一列（和月台站牌相同的寫法） */
+@media (min-width: 1200px) {
+	.plan-panel {
+		width: 66%;
+	}
+
+	.plan-panel > .row {
+		display: grid;
+		grid-template-columns: 1fr 1.3fr 1.5fr 1.2fr;
+		align-items: end;
+		gap: 0.5rem 1.25rem;
+		margin: 0;
+	}
+
+	.plan-panel > .row > * {
+		width: auto;
+		margin: 0;
+		padding: 0;
+	}
+
+	/* 按鈕和說明文字原本包在同一格，這樣寫才能分開排 */
+	.plan-panel > .row > :last-child {
+		display: contents;
+	}
+
+	/* Firefox 的日期欄位比較寬，按鈕裡的字才不會被擠成兩行 */
+	.plan-panel .btn {
+		white-space: nowrap;
+	}
+
+	#drawBtn {
+		padding-block: 0.45rem;
+		font-size: 1.1rem;
+	}
+
+	#drawStatus {
+		grid-column: 1 / -1;
+		margin: 0 !important;
+	}
+}
+
+/* 輸入框：只留下面一條黑線 */
+.form-control,
+.form-select {
+	border-width: 0 0 2px;
+	border-color: var(--ink);
+	background-color: var(--paper);
+}
+
+.btn-accent {
+	--bs-btn-color: #fff;
+	--bs-btn-hover-bg: #960c22;
+	--bs-btn-hover-border-color: #960c22;
+	--bs-btn-hover-color: #fff;
+	--bs-btn-active-bg: #960c22;
+	--bs-btn-active-border-color: #960c22;
+	--bs-btn-active-color: #fff;
+}
+
+.spot-badge,
+.tag-award {
+	color: #fff;
+}
+
+/* 照片和說明框也都是方角 */
+.spot-card .spot-photo,
+.day-trip-stop .spot-photo,
+.restaurant .spot-photo,
+.day-trip-lunch,
+.day-trip-number,
+.restaurants,
+.spot-notice,
+.empty-box {
+	border-radius: 0;
+}
+
+.section-title {
+	font-size: clamp(2.25rem, 5vw, 3.75rem);
+	line-height: 1.15;
+}
+
+/* 精選和行程的票根都放在下面，上面直排的字才夠寬 */
+.ticket-wide {
+	flex-direction: column;
+}
+
+.ticket-wide .ticket-stub {
+	width: auto;
+}
+
+/* 精選輪播：照片旁邊（手機是下面）是一頁彩色的紙，顏色依景點類型 */
+.featured,
+.spots {
+	background: #fff;
+}
+
+.featured .swiper-slide > .container {
+	position: static;
+	width: auto;
+	max-width: none;
+	padding: 0;
+}
+
+.featured .ticket {
+	--bs-secondary-color: #fff;
+	max-width: none;
+	width: auto;
+	height: 100%;
+	margin: 0;
+	background: var(--type-color);
+	color: #fff;
+}
+
+/* 類型、名稱、地點由右往左排 */
+.featured .ticket-info {
+	position: relative;
+	flex-basis: 22rem; /* 手機上的高度；電腦上會跟著照片變 */
+	padding: 1.5rem 5vw 4rem;
+	writing-mode: vertical-rl;
+}
+
+.featured .ticket-info > * {
+	margin: 0; /* 瀏覽器預設的上下留白，在直排時會變成左右，先拿掉 */
+}
+
+.featured .spot-type {
+	color: inherit;
+}
+
+.featured .ticket-name {
+	margin: 0 1.25rem;
+	font-size: min(2.6rem, 12vw);
+	letter-spacing: 0.04em;
+	line-height: 1.15;
+}
+
+/* 第 4 個是天氣（還沒讀到時沒有）：改成橫的，放在最下面 */
+.featured .ticket-info > :nth-child(4) {
+	position: absolute;
+	inset: auto 5vw 0.75rem;
+	writing-mode: horizontal-tb;
+}
+
+.featured .ticket-stub {
+	padding: 0 5vw 1.5rem;
+}
+
+/* 彩色紙上的標籤和按鈕都是白底黑字 */
+.featured .badge {
+	background: #fff;
+	color: var(--ink);
+}
+
+.featured .btn-accent {
+	--bs-btn-bg: #fff;
+	--bs-btn-border-color: #fff;
+	--bs-btn-color: var(--ink);
+	--bs-btn-hover-bg: var(--ink);
+	--bs-btn-hover-border-color: var(--ink);
+	--bs-btn-active-bg: var(--ink);
+	--bs-btn-active-border-color: var(--ink);
+	outline-color: #fff;
+}
+
+@media (min-width: 768px) {
+	/* 照片和紙的寬度是黃金比例 */
+	.featured .spot-photo {
+		width: 61.8%;
+	}
+
+	.featured .swiper-slide > .container {
+		position: absolute;
+		inset: 0 0 0 61.8%;
+	}
+
+	.featured .ticket-info {
+		padding: 3vw 3vw 4rem;
+	}
+
+	/* 跟著螢幕的寬度和高度變，最長的名稱（22 個字）也放得下 */
+	.featured .ticket-name {
+		margin: 0 1.5vw;
+		font-size: min(4.4rem, 4.5vw, 7svh);
+	}
+
+	.featured .ticket-info > :nth-child(4) {
+		inset-inline: 3vw;
+	}
+
+	.featured .ticket-stub {
+		padding: 0 3vw 3vw;
+	}
+}
+
+/* 目前是第幾個：一條往右走的紅線 */
+.featured-route {
+	padding: 0;
+	background: var(--mist);
+}
+
+.featured-stops {
+	height: 0.5rem;
+	background: none;
+}
+
+.featured-train {
+	bottom: 0;
+	width: calc(100% / var(--stops));
+	height: 100%;
+	background: var(--accent);
+}
+
+/* 景點卡片：直的照片，右邊是直排的名稱，其他的放在下面 */
+.spot-card {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-content: start;
+	column-gap: 0.9rem;
+}
+
+.spot-card .ticket-info {
+	display: contents; /* 這一層不佔位置，裡面的名稱才能和照片排在同一列 */
+}
+
+.spot-card .ticket-info > *,
+.spot-card .ticket-stub {
+	grid-column: 1 / -1;
+}
+
+.spot-card .spot-photo {
+	grid-area: 1 / 1;
+	aspect-ratio: auto; /* 和旁邊的名稱一樣高 */
+}
+
+.spot-card .ticket-name {
+	grid-area: 1 / 2;
+	height: 21rem; /* 照片也是這個高度；名稱很長時，排到底就換下一行 */
+	margin: 0;
+	font-size: min(1.95rem, 10vw);
+	letter-spacing: 0.04em;
+	line-height: 1.2;
+	writing-mode: vertical-rl;
+}
+
+.spot-card .ticket-info > :first-child {
+	margin-top: 0.9rem;
+}
+
+.spot-card .ticket-stub {
+	padding: 0.5rem 0 1.5rem;
+}
+
+.spot-card > .badge {
+	top: 0;
+	left: 0;
+}
+
+/* 找景點、我的行程：標題直排在右邊，往下捲時會跟著停在畫面上 */
+@media (min-width: 992px) {
+	.spots > .container,
+	.trips > .container {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		column-gap: 4rem;
+	}
+
+	.spots > .container > *,
+	.trips > .container > * {
+		grid-column: 1;
+	}
+
+	.spots .section-title,
+	.trips .section-title {
+		position: sticky;
+		top: 7rem;
+		grid-area: 1 / 2 / span 9; /* 右邊整欄都給標題，才有空間跟著往下 */
+		align-self: start;
+		margin: 0;
+		font-size: min(5rem, 6vw);
+		writing-mode: vertical-rl;
+	}
+}
+
+/* 我的行程：一站一行，從右邊讀到左邊 */
+.trip-card {
+	background: #fff;
+}
+
+.trip-card .ticket-info {
+	padding: 1.25rem 1.25rem 0;
+}
+
+.trip-card .ticket-name {
+	margin-bottom: 1.25rem;
+	font-size: min(2rem, 8.2vw); /* 在小手機上，日期也排得進一行 */
+}
+
+.trip-card ol {
+	display: flex;
+	flex-flow: row-reverse wrap; /* 放不下時，後面的站換到下一排 */
+	counter-reset: stop;
+}
+
+.trip-stop {
+	flex: 1;
+	height: 20rem;
+	padding: 2.6rem 0 0;
+	counter-increment: stop;
+	line-height: 1.35;
+	writing-mode: vertical-rl;
+}
+
+/* 第幾站：用 CSS 的計數器算，寫成中文數字 */
+.trip-stop::before {
+	content: counter(stop, trad-chinese-informal);
+	right: 0;
+	left: auto;
+	top: 0;
+	width: 2rem;
+	height: 2rem;
+	border: 0;
+	border-radius: 0;
+	background: var(--type-color);
+	color: #fff;
+	font: 900 1.1rem/2rem var(--title-font);
+	text-align: center;
+}
+
+.trip-stop:not(:last-child)::after {
+	display: none;
+}
+
+.trip-stop strong {
+	display: block; /* 名稱自己一行，縣市和連結排在左邊 */
+	font-size: 1.25rem;
+	text-wrap: balance;
+}
+
+.trip-card .ticket-stub {
+	flex-direction: row;
+	padding: 0.75rem 1.25rem 1.25rem;
+}
+
+.day-trip .offcanvas-title {
+	font-size: 2rem;
+}
+
+/* 封底 */
+.site-footer {
+	padding-block: 2rem;
+	background: var(--accent);
+}
+
+.site-footer .h4 {
+	font-size: 2rem;
+}

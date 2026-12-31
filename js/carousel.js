@@ -8,6 +8,7 @@ const tripPanelEl = document.querySelector('#dayTripPanel')
 const isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const pauseReasons = new Set(['scroll']) // 目前要暫停的原因，全部消失才會自動播放；開頁時還沒捲到輪播
 let featuredSwiper = null
+let featuredList = [] // 輪播裡的景點；直排雜誌的封面照片也從這裡挑
 let featuredSlides = [] // 依第幾站排列；循環播放時，Swiper 會搬動畫面上的順序
 
 // 大張照片的網址：這些觀光網站把尺寸寫在網址裡，換成大的就好；其他網站沒有大張的，網址不變
@@ -72,6 +73,7 @@ function preparePhotos() {
 
 // 內容換了就重新建立輪播，從第一站開始，「第幾個」的朗讀文字也才會正確
 function renderFeatured(list) {
+	featuredList = list
 	const canShow = Boolean(window.Swiper) && list.length > 0
 	featuredEl.classList.toggle('d-none', !canShow)
 	if (!canShow) return

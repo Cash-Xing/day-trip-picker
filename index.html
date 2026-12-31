@@ -17,8 +17,9 @@
 		<link href="./css/styles/platform.css" rel="stylesheet" data-style="platform" disabled />
 		<link href="./css/styles/night.css" rel="stylesheet" data-style="night" disabled />
 		<link href="./css/styles/map.css" rel="stylesheet" data-style="map" disabled />
+		<link href="./css/styles/vertical.css" rel="stylesheet" data-style="vertical" disabled />
 		<!-- 頁籤列的字：&text= 只下載這幾個字。要放在各風格的後面，瀏覽器才會先用這一份 -->
-		<link href="https://fonts.googleapis.com/css2?family=Huninn&family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@900&family=WDXL+Lubrifont+TC&text=更換風格水彩車票月台站牌夜市招登山地圖&display=swap" rel="stylesheet" />
+		<link href="https://fonts.googleapis.com/css2?family=Huninn&family=LXGW+WenKai+TC:wght@700&family=Noto+Sans+TC:wght@900&family=Noto+Serif+TC:wght@900&family=WDXL+Lubrifont+TC&text=更換風格水彩車票月台站牌夜市招登山地圖直排雜誌&display=swap" rel="stylesheet" />
 		<!-- 放在 <head>：畫面出現前就先套用上次選的風格 -->
 		<script src="./js/style-load.js"></script>
 	</head>
@@ -32,6 +33,7 @@
 					<button class="style-tab" type="button" data-style="platform" aria-pressed="false">月台站牌</button>
 					<button class="style-tab" type="button" data-style="night" aria-pressed="false">夜市招牌</button>
 					<button class="style-tab" type="button" data-style="map" aria-pressed="false">登山地圖</button>
+					<button class="style-tab" type="button" data-style="vertical" aria-pressed="false">直排雜誌</button>
 				</div>
 			</div>
 			<p class="style-status" id="styleStatus" role="status"></p>
@@ -181,6 +183,20 @@
 							</div>
 						</div>
 					</div>
+				</header>
+			</template>
+
+			<template id="hero-vertical">
+				<header class="hero">
+					<div class="cover">
+						<!-- 封面照片和說明由 js/styles/vertical.js 放進來，讀到之前先顯示圖示 -->
+						<figure class="cover-photo spot-photo m-0"><i class="bi bi-image" aria-hidden="true"></i></figure>
+						<div class="cover-text">
+							<h1>今天去哪玩？</h1>
+							<p class="lead">來吧！今天讓我來決定去哪玩！<br />不用多想，來趟心靈充電之旅！</p>
+						</div>
+					</div>
+					<div class="container form-place"></div>
 				</header>
 			</template>
 			<script src="./js/style-switch.js"></script>
@@ -350,6 +366,7 @@
 		<script src="./js/animation.js?v=3"></script>
 		<script src="./js/styles/platform.js"></script>
 		<script src="./js/styles/map.js"></script>
+		<script src="./js/styles/vertical.js"></script>
 		<script src="./js/main.js?v=3"></script>
 	</body>
 </html>

@@ -75,6 +75,7 @@ function updateFeatured() {
 	const region = regionSelect.value
 	const list = featuredSpots.filter((spot) => !region || spot.region === region)
 	renderFeatured(sortByWeather(getDrawPool(list)).slice(0, FEATURED_SIZE))
+	runEffect('featured')
 }
 
 // 條件改變時，從前 12 個重新顯示；資料還沒讀到時先不動作
