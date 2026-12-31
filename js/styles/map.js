@@ -1,6 +1,6 @@
 // 登山地圖：一個圓點是一個景點，不符合篩選條件的會變淡；抽到景點時，在那裡插一支旗子
-// 上次選的就是登山地圖時，地圖已經搬到畫面上，不在 <template> 裡了
-const mapEl = document.querySelector('.map') ?? document.querySelector('#hero-map').content.querySelector('.map')
+// 用過登山地圖的話，地圖已經從 <template> 搬到 heroes 裡（style-switch.js）
+const mapEl = (heroes.map ?? document.querySelector('#hero-map').content).querySelector('.map')
 
 // 底圖的範圍是東經 119.75～122.45、北緯 23.3～25.55，用等比例換算景點在圖上的位置（0 是左邊、上面，1 是右邊、下面）
 function getMapX(lon) {
