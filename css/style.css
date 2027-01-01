@@ -554,8 +554,9 @@ section {
 	aspect-ratio: 16 / 9; /* 矮一點，手機才不用一直捲 */
 }
 
-/* 標籤平常只有一行；使用者把字放得很大時可以換行，不會超出卡片 */
-.ticket .badge {
+/* 標籤平常只有一行；使用者把字放得很大時可以換行，不會超出卡片和一日遊面板 */
+.ticket .badge,
+.day-trip .badge {
 	white-space: normal;
 }
 
