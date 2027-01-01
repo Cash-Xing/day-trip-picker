@@ -446,7 +446,7 @@ img {
 	object-fit: cover;
 }
 
-/* 降雨機率：遊戲的體力條，一格是 10%；--rain 由 js/ui.js 設定 */
+/* 降雨機率：遊戲的體力條，一格是 10%；--rain 由 js/ui/spots.js 設定 */
 .fact-rain {
 	max-width: 100%; /* 卡片很窄時，體力條跟著縮短 */
 }
