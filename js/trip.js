@@ -52,8 +52,9 @@ function getBestOrders(stops, chosen, getMinutes) {
 // 原本就排不進去的（例如使用者選了當天公休的景點）不列入計算
 function canFitTime(spot, stops, chosen, getMinutes) {
 	const needed = countFits(stops, getMinutes) + 1
-	// 使用者選的景點早上就能去時，固定當第一站，所以從它後面開始插；夜市等中午以後才開的，前面可以先排別的
-	const isFixed = stops[0] === chosen && getVisit(chosen, DAY_START, 0, 1).start < NOON
+	// 使用者選的景點早上就能去，或一出門就能去時，固定當第一站，所以從它後面開始插；夜市等中午以後才開的，前面可以先排別的
+	const { start } = getVisit(chosen, dayStart, 0, 1)
+	const isFixed = stops[0] === chosen && (start < NOON || start === dayStart)
 	return [...stops, spot].some((_, i) => {
 		if (i === 0 && isFixed) return false
 		return countFits([...stops.slice(0, i), spot, ...stops.slice(i)], getMinutes) === needed

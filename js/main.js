@@ -2,6 +2,8 @@
 const PAGE_SIZE = 12
 const FEATURED_SIZE = 12 // 精選輪播最多放幾個景點
 const DRAW_NAMES = 12 // 抽籤動畫會先閃過幾個景點名稱
+const LATE_TODAY = toMinutes('14:00') // 下午 2 點以後才打開的，預設排明天；這時才出門，大多只排得下 2～3 站
+const LAST_TODAY = toMinutes('20:00') // 晚上 8 點以後，就不能選今天了
 const keywordInput = document.querySelector('#keywordInput')
 const regionSelect = document.querySelector('#regionSelect')
 const typeSelect = document.querySelector('#typeSelect')
@@ -52,9 +54,10 @@ function getFilteredSpots() {
 	})
 }
 
-// 依選擇的日期更新每個景點的開放時間；日期被清空時，先用今天
+// 依選擇的日期，更新每個景點的開放時間，和第一站幾點開始；日期被清空時，開放時間先用可以選的第一天
 function updateHours() {
 	setSpotsHours(spots, tripDateInput.value || tripDateInput.min)
+	setDayStart(tripDateInput.value)
 }
 
 function updateSpots() {
@@ -101,11 +104,13 @@ async function init() {
 	loadWeather() // 景點先顯示，天氣讀到再補上，天氣失敗也不影響列表
 }
 
-// 日期欄位：預設今天，只能選有天氣預報的 7 天
+// 日期欄位：只能選有天氣預報的 7 天。預設今天，但是時間不早時，先幫使用者選明天
 function initTripDate() {
-	tripDateInput.min = getDateText(0)
+	const now = getNowMinutes()
+	tripDateInput.min = getDateText(now < LAST_TODAY ? 0 : 1)
 	tripDateInput.max = getDateText(FORECAST_DAYS - 1)
-	tripDateInput.value = tripDateInput.min
+	tripDateInput.value = getDateText(now < LATE_TODAY ? 0 : 1)
+	if (now >= LATE_TODAY) drawStatusEl.textContent = '今天剩下的時間不多，先幫你選明天，也可以自己改日期。'
 }
 
 // 把 2026-12-23 變成 12/23
@@ -210,7 +215,7 @@ switchModeBtn.addEventListener('click', () => {
 // 重新產生面板；driving 是車程的結果或狀態，例如 { legs, totalMinutes }、{ isLoading: true }
 function showDayTrip(driving) {
 	const canAdd = dayTrip.length < MAX_STOPS && Boolean(findNextStop(dayTrip, chosenSpot, spots, getEstimate()))
-	renderDayTrip(dayTrip, { chosen: chosenSpot, schedule: daySchedule, canAdd, mode: getTravelMode(), ...driving })
+	renderDayTrip(dayTrip, { chosen: chosenSpot, schedule: daySchedule, canAdd, date: tripDateInput.value, mode: getTravelMode(), ...driving })
 }
 
 // 更新一日遊：先用估計的交通時間和直線距離，開車時再去讀車程
@@ -292,6 +297,7 @@ function showNewStop(stops) {
 function startDayTrip(chosen) {
 	chosenSpot = chosen
 	isCustomTrip = false
+	setDayStart(tripDateInput.value) // 網頁可能開很久了，所以再看一次現在幾點
 	updateDayTrip(planDayTrip(chosen, spots, getEstimate()))
 	document.querySelector('#dayTripBody').scrollTop = 0
 }
@@ -307,6 +313,7 @@ drawBtn.addEventListener('click', () => {
 		drawStatusEl.textContent = '景點資料還沒讀到，請稍後再試。'
 		return
 	}
+	setDayStart(tripDateInput.value) // 網頁可能開很久了，先看現在幾點，才不會抽到來不及去的
 	const pool = getDrawPool(getFilteredSpots())
 	if (pool.length === 0) {
 		drawStatusEl.textContent = '目前的條件抽不到景點，請換個日期或地區，或按下方的「清除條件」再試一次。'

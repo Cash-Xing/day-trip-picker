@@ -10,6 +10,11 @@ function getDateText(daysLater) {
 	return date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Taipei' }) // 瑞典的日期格式剛好是 年-月-日
 }
 
+// 現在幾點，換成從 0 點開始的分鐘數，例如 14:05 → 845；一樣用台灣時間
+function getNowMinutes() {
+	return toMinutes(new Date().toLocaleTimeString('sv-SE', { timeZone: 'Asia/Taipei', timeStyle: 'short' }))
+}
+
 function getTownName(spot) {
 	return `${spot.city}${spot.town}`
 }

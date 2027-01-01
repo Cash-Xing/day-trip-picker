@@ -11,6 +11,8 @@ const LONG_STAY = 240 // 停留 4 小時以上的，午餐在裡面吃，不另�
 const MAX_WAIT = 30 // 還沒開門時，最多等 30 分鐘
 const WALK_KM = 1 // 直線 1 公里內用走的
 const PARKING_MINUTES = 10 // 開車到每一站，停車和走路的時間
+const GO_OUT_MINUTES = 60 // 今天出發的，從現在起留 1 小時準備和出門
+let dayStart = DAY_START // 第一站幾點開始，換日期和排行程時由 setDayStart 更新
 
 // 兩個景點的直線距離（公里）：地球是圓的，所以用 Haversine 公式計算
 function getDistance(a, b) {
@@ -24,6 +26,12 @@ function getDistance(a, b) {
 // 時間表都用 5 分鐘為單位，例如 22 → 25
 function roundUp(minutes) {
 	return Math.ceil(minutes / 5) * 5
+}
+
+// 依選擇的日期決定第一站幾點開始：平常是 9 點；選今天時從現在的時間開始排，才不會排到已經過去的時間
+function setDayStart(date) {
+	const isToday = date === getDateText(0)
+	dayStart = isToday ? Math.max(DAY_START, roundUp(getNowMinutes() + GO_OUT_MINUTES)) : DAY_START
 }
 
 // 依直線距離估計交通時間（分鐘）：大眾運輸包含走路和等車，開車包含停車
@@ -81,13 +89,14 @@ function getLunch(stop, arrival, end, previous, next) {
 // 依順序推算一天的時間；getMinutes(from, to) 是兩站之間的交通時間
 // 每一站除了 getVisit 的結果，還有 travel（從上一站過來幾分鐘）、lunch（在這一站怎麼吃午餐）和 lunchAt（幾點吃）
 function getSchedule(stops, getMinutes) {
-	let time = DAY_START
+	let time = dayStart
 	let hadLunch = false
 	return stops.map((stop, index) => {
 		const travel = index === 0 ? 0 : getMinutes(stops[index - 1], stop)
 		const arrival = time + travel
 		let visit = getVisit(stop, arrival, index, stops.length)
-		if (index === 0 && visit.start >= NOON) hadLunch = true // 第一站中午以後才開，先吃過午餐再出發
+		// 第一站中午以後才開的，先吃過午餐再出發；今天下午才出門的，也當作吃過了
+		if (index === 0 && ((visit.wait > 0 && visit.start >= NOON) || visit.start >= LUNCH_LATEST)) hadLunch = true
 
 		let lunch = ''
 		if (!hadLunch && !isEvening(stop) && visit.end >= LUNCH_START) {
@@ -100,13 +109,15 @@ function getSchedule(stops, getMinutes) {
 	})
 }
 
-// 只去這一個景點時，當天玩不玩得完：公休，或爬山要走到下午 3 點以後的都不行
+// 只去這一個景點時，當天玩不玩得完：公休、今天剩下的時間不夠，或爬山要走到下午 3 點以後的都不行
+// 只有一站，沒有下一段交通，所以 getSchedule 不用給 getMinutes
 function canFinish(spot) {
-	return getVisit(spot, DAY_START, 0, 1).problem === ''
+	return getSchedule([spot])[0].problem === ''
 }
 
-// 光這一站就走不完一天的，例如要走兩天的大霸尖山：不再加其他站
+// 光這一站就玩不完的，例如要走兩天的大霸尖山，或今天剩下的時間不夠：不再加其他站
+// hours 也要算：下午才出門，還沒玩完就關門了；不擋的話，後面會接著排夜景，排到半夜
 function isTooLong(spot) {
-	const { problem } = getVisit(spot, DAY_START, 0, 1)
-	return problem === 'hike' || problem === 'late'
+	const { problem } = getSchedule([spot])[0]
+	return problem === 'hike' || problem === 'late' || problem === 'hours'
 }

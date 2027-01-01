@@ -9,6 +9,8 @@ const dayTripListEl = document.querySelector('#dayTripList')
 const dayTripStatusEl = document.querySelector('#dayTripStatus')
 const addStopBtn = document.querySelector('#addStopBtn')
 const dayTripRouteEl = document.querySelector('#dayTripRoute')
+const dayTripDateEl = document.querySelector('#dayTripDate')
+const dayTripStartEl = document.querySelector('#dayTripStart')
 const dayTripModeEl = document.querySelector('#dayTripMode')
 const dayTripNoteEl = document.querySelector('#dayTripNote')
 const switchModeBtn = document.querySelector('#switchModeBtn')
@@ -389,9 +391,9 @@ function createLegEl(stop, next, { travel, leg, mode, isLoading }) {
 	return legEl
 }
 
-// 兩站之間的午餐，按連結會捲到面板下方的餐廳推薦；place 是在哪裡吃
-function createLunchEl({ lunchAt }, place) {
-	const lunchEl = createEl('p', 'day-trip-lunch small mb-0')
+// 午餐，按連結會捲到面板下方的餐廳推薦；place 是在哪裡吃，spacing 是和下面內容的距離
+function createLunchEl({ lunchAt }, place, spacing = 'mb-0') {
+	const lunchEl = createEl('p', `day-trip-lunch small ${spacing}`)
 	const link = createEl('a', 'd-inline-block', '看附近餐廳')
 	link.href = '#restaurantsTitle'
 	lunchEl.append(createIcon('bi-fork-knife'), ` 約 ${formatTime(lunchAt)} 在${place}附近吃午餐，留 ${formatDuration(LUNCH_MINUTES)} `, link)
@@ -408,6 +410,8 @@ function createStopItem(stop, index, stops, { chosen, mode, schedule, legs, isLo
 		createTypeEl(stop),
 		createEl('h3', 'h5 fw-bold mb-1', stop.name),
 		createPlaceEl(stop),
+		// 中午才出門的，第一站就要先吃午餐再進去；前面沒有別的站，所以寫在抵達時間的上面
+		index === 0 && visit.lunch === 'before' ? createLunchEl(visit, '這裡', 'mb-3') : '',
 		isClosedToday(stop) ? '' : createStayEl(stop, visit),
 		createHoursEl(stop, true),
 		createWeatherEl(stop),
@@ -470,18 +474,21 @@ function showDayTripMessages(texts) {
 }
 
 // 產生一日遊面板
-// chosen：使用者選的景點；schedule：每一站的時間；canAdd：還有時間和景點可以加；mode：交通方式
+// chosen：使用者選的景點；schedule：每一站的時間；canAdd：還有時間和景點可以加；date：出發日期；mode：交通方式
 // legs、totalMinutes：各段與全部車程，還沒讀到時沒有值；isCompared：有沒有比較過不同走法
 // farStops：車子開不到的景點；isLoading：車程讀取中；isFailed：車程讀取失敗
-function renderDayTrip(stops, { chosen, schedule, canAdd, mode, legs, totalMinutes, isCompared, farStops = [], isLoading, isFailed }) {
+function renderDayTrip(stops, { chosen, schedule, canAdd, date, mode, legs, totalMinutes, isCompared, farStops = [], isLoading, isFailed }) {
 	dayTripListEl.replaceChildren(...stops.map((stop, i) => createStopItem(stop, i, stops, { chosen, mode, schedule, legs, isLoading })))
 	addStopBtn.classList.toggle('d-none', !canAdd)
+	dayTripDateEl.textContent = formatTripDate(date)
+	// 今天比 9 點晚出門時，說明第一站的時間是怎麼來的
+	dayTripStartEl.textContent = dayStart > DAY_START ? `，從現在的時間開始排，先留 ${formatDuration(GO_OUT_MINUTES)}準備和出門` : ''
 	dayTripModeEl.textContent = MODE_NAMES[mode]
 	switchModeBtn.textContent = `改成${mode === 'driving' ? MODE_NAMES.transit : MODE_NAMES.driving}`
 
 	const messages = farStops.map((stop) => `${stop.name}離道路超過 1 公里，車程只算到最近的道路，之後要步行。`)
 	if (stops.length === 1 && stops[0].stay >= LONG_STAY) messages.push('這裡要玩比較久，所以這天只排這一站。')
-	else if (stops.length === 1) messages.push(`附近 ${MAX_KM} 公里內沒有當天合適的景點，請換一個景點或日期再排一次。`)
+	else if (stops.length === 1) messages.push(`附近 ${MAX_KM} 公里內沒有時間合適的景點，請換一個景點或日期再排一次。`)
 	else if (stops.length < MAX_STOPS && !canAdd) messages.push(`依時間和附近的景點，這天最多排 ${stops.length} 站。`)
 	if (stops.some(isBadWeather)) messages.push('這天有些景點很可能下雨。標示「不建議」的，建議換成其他景點，或改選其他日期。')
 	if (isFailed) messages.push('車程暫時讀不到，先用直線距離估計時間（含停車）。行程和 Google 地圖路線仍可使用。')
