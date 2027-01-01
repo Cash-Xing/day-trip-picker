@@ -27,7 +27,7 @@ const photoObserver = new IntersectionObserver((entries) => {
 })
 
 // 照片下載好才開始注意它有沒有捲進畫面。load 不會往外層傳，第三個參數寫 true 才收得到
-if (!isMotionReduced) spotListEl.addEventListener('load', (e) => photoObserver.observe(e.target), true)
+if (!isMotionReduced()) spotListEl.addEventListener('load', (e) => photoObserver.observe(e.target), true)
 
 // 精選景點的登山客：往下一站移動時才走路，到了就停下來
 const hikerEl = document.querySelector('.featured-train')

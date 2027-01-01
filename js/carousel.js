@@ -5,7 +5,6 @@ const featuredSwiperEl = document.querySelector('#featuredSwiper')
 const featuredListEl = document.querySelector('#featuredList')
 const featuredPlayBtn = document.querySelector('#featuredPlayBtn')
 const tripPanelEl = document.querySelector('#dayTripPanel')
-const isMotionReduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const pauseReasons = new Set(['scroll']) // 目前要暫停的原因，全部消失才會自動播放；開頁時還沒捲到輪播
 let featuredSwiper = null
 let featuredList = [] // 輪播裡的景點；直排雜誌的封面照片也從這裡挑
@@ -85,7 +84,7 @@ function renderFeatured(list) {
 	featuredEl.style.setProperty('--stops', list.length)
 	featuredSwiper = new Swiper(featuredSwiperEl, {
 		loop: true, // 最後一張的下一張是第一張
-		speed: isMotionReduced ? 0 : 800,
+		speed: isMotionReduced() ? 0 : 800,
 		parallax: true,
 		autoplay: { enabled: false, delay: AUTOPLAY_DELAY }, // 什麼時候開始播，由 updateAutoplay 決定
 		navigation: { prevEl: '#featuredPrevBtn', nextEl: '#featuredNextBtn' },
@@ -155,5 +154,5 @@ featuredObserver.observe(featuredSwiperEl)
 document.addEventListener('visibilitychange', () => setPause('tab', document.hidden))
 
 // 使用者在系統設定「減少動態效果」時，不會自己開始播，但還是可以按播放
-if (isMotionReduced) pauseReasons.add('button')
+if (isMotionReduced()) pauseReasons.add('button')
 updatePlayBtn()

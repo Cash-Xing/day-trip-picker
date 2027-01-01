@@ -1,22 +1,20 @@
 // 動畫：只負責裝飾效果，GSAP 沒載入時網站仍可正常使用
 function playTitleBrush() {
-	if (!window.gsap || !document.querySelector('.title-brush')) return // 其他風格的標題沒有這一筆
+	if (!window.gsap || isMotionReduced()) return // 使用者在系統設定「減少動態效果」時，不播放動畫
+	if (!document.querySelector('.title-brush')) return // 其他風格的標題沒有這一筆
 
-	// 使用者在系統設定「減少動態效果」時，不播放動畫
-	gsap.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-		// inset(上 右 下 左)：右邊從遮住 100% 變成 0%，看起來就像由左往右畫出來
-		gsap.fromTo(
-			'.title-brush',
-			{ clipPath: 'inset(0% 100% 0% 0%)' },
-			{ clipPath: 'inset(0% 0% 0% 0%)', duration: 0.9, delay: 0.4, ease: 'power2.inOut' },
-		)
-	})
+	// inset(上 右 下 左)：右邊從遮住 100% 變成 0%，看起來就像由左往右畫出來
+	gsap.fromTo(
+		'.title-brush',
+		{ clipPath: 'inset(0% 100% 0% 0%)' },
+		{ clipPath: 'inset(0% 0% 0% 0%)', duration: 0.9, delay: 0.4, ease: 'power2.inOut' },
+	)
 }
 
 // 抽籤動畫：按鈕裡的景點名稱輪流出現、越來越慢，停在最後一個（抽到的景點），播完才執行 onDone
 // GSAP 沒載入，或使用者設定「減少動態效果」時，不播放動畫，直接執行 onDone
 function playDraw(names, onDone) {
-	if (!window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+	if (!window.gsap || isMotionReduced()) {
 		onDone()
 		return
 	}
@@ -52,7 +50,7 @@ function playDraw(names, onDone) {
 // 蓋戳章：戳章從大縮小「蓋」到票根上，車票被壓得往下震一下
 // GSAP 沒載入，或使用者設定「減少動態效果」時，不播放動畫，直接看到蓋好的戳章
 function playStamp(stampEl) {
-	if (!window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+	if (!window.gsap || isMotionReduced()) return
 	const ticket = stampEl.closest('.ticket')
 	gsap.timeline()
 		.from(stampEl, { scale: 1.5, opacity: 0, duration: 0.2, ease: 'power2.in', clearProps: 'all' })

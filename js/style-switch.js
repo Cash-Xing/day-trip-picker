@@ -43,6 +43,12 @@ function saveStyle(id) {
 	}
 }
 
+// 使用者有沒有在系統設定「減少動態效果」：換風格、抽籤、戳章、輪播和馬賽克都用這一個判斷
+// 寫成函式，用到的時候才看當下的設定。放在這個檔案，是因為網路慢時，其他程式還沒載入就可以換風格
+function isMotionReduced() {
+	return matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 // 換風格：第一次用到的樣式表要先下載，讀到了再換，畫面才不會亂掉
 async function changeStyle(id) {
 	wantedStyle = id
@@ -68,8 +74,7 @@ async function changeStyle(id) {
 		saveStyle(id)
 	}
 	// 新的樣子從頁籤下面往下拉開（動畫寫在 style.css）；瀏覽器不支援，或使用者設定「減少動態效果」時，直接換
-	const isReduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-	if (document.startViewTransition && !isReduced) {
+	if (document.startViewTransition && !isMotionReduced()) {
 		document.startViewTransition(swap).ready.catch(() => {}) // 動畫還沒播完又換風格時，舊的動畫會中斷，不用處理
 	} else {
 		swap()
