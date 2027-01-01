@@ -105,7 +105,7 @@ function getTrips() {
 	}
 }
 
-// 存不進去時（例如空間已滿）會丟出錯誤，由 main.js 顯示提示
+// 存不進去時（例如空間已滿）會丟出錯誤，由 events/my-trips.js 顯示提示
 function saveTrips(trips) {
 	localStorage.setItem(TRIPS_KEY, JSON.stringify(trips))
 }

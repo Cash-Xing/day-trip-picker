@@ -1,4 +1,4 @@
-// 入口：負責開頁流程與按鈕事件（最後載入）
+// 入口：負責開頁流程、篩選、天氣和抽籤（最後載入）。一日遊面板和我的行程的按鈕寫在 js/events
 const PAGE_SIZE = 12
 const FEATURED_SIZE = 12 // 精選輪播最多放幾個景點
 const DRAW_NAMES = 12 // 抽籤動畫會先閃過幾個景點名稱
@@ -9,24 +9,14 @@ const regionSelect = document.querySelector('#regionSelect')
 const typeSelect = document.querySelector('#typeSelect')
 const tripDateInput = document.querySelector('#tripDate')
 const drawBtn = document.querySelector('#drawBtn')
-const dayTripPanelEl = document.querySelector('#dayTripPanel')
-const deleteTripModalEl = document.querySelector('#deleteTripModal')
 const drawStatusEl = document.querySelector('#drawStatus')
-const saveTripStatusEl = document.querySelector('#saveTripStatus')
-const tripStatusEl = document.querySelector('#tripStatus')
 let spots = []
 let featuredSpots = [] // 精選景點，開頁時先打亂順序
 let forecast = null // 各鄉鎮市區 7 天的天氣，還沒讀到或讀取失敗時是 null
 let isWeatherLoading = false
 let visibleCount = PAGE_SIZE
-let dayTrip = [] // 目前排好的一日遊，依順序排列
-let daySchedule = [] // 每一站幾點到、玩到幾點，和 dayTrip 的順序相同
-let isCustomTrip = false // 使用者有沒有自己換過、加過或刪過景點
-let chosenSpot = null // 使用者選的或抽到的景點，不能更換；通常是第一站，夜市和夜景則是最後一站
 let isDrawing = false // 抽籤動畫播放中
 let planSource = drawBtn // 從哪裡打開一日遊面板：抽籤按鈕、景點列表或精選輪播
-let nearbyRestaurants = [] // 中午那一站附近的全部餐廳
-let restaurantStart = 0 // 目前這一批從第幾家開始，0 是第一家
 
 function getTravelMode() {
 	return document.querySelector('[name="travelMode"]:checked').value
@@ -210,101 +200,6 @@ document.querySelectorAll('[name="travelMode"]').forEach((input) => {
 	})
 })
 
-// 面板裡的切換按鈕：等於幫使用者點另一個交通方式，會觸發上面的 change
-switchModeBtn.addEventListener('click', () => {
-	document.querySelector('[name="travelMode"]:not(:checked)').click()
-})
-
-// 重新產生面板；driving 是車程的結果或狀態，例如 { legs, totalMinutes }、{ isLoading: true }
-function showDayTrip(driving) {
-	const canAdd = dayTrip.length < MAX_STOPS && Boolean(findNextStop(dayTrip, chosenSpot, spots, getEstimate()))
-	renderDayTrip(dayTrip, { chosen: chosenSpot, schedule: daySchedule, canAdd, date: tripDateInput.value, mode: getTravelMode(), ...driving })
-}
-
-// 更新一日遊：先用估計的交通時間和直線距離，開車時再去讀車程
-function updateDayTrip(stops) {
-	dayTrip = stops
-	daySchedule = getSchedule(stops, getEstimate())
-	showNotice(saveTripStatusEl, '') // 行程換了，清掉上一次的儲存提示
-	const needDriving = getTravelMode() === 'driving' && stops.length > 1
-	showDayTrip({ isLoading: needDriving })
-	updateRestaurants()
-	if (needDriving) loadDriving(stops)
-}
-
-// 更新附近餐廳：讀取時如果吃午餐的那一站換了，舊的結果就不用
-async function updateRestaurants() {
-	const center = getLunchStop(dayTrip, daySchedule)
-	renderRestaurants(center, { isLoading: true })
-	try {
-		const list = getNearbyRestaurants(center, await getRestaurants())
-		if (center !== getLunchStop(dayTrip, daySchedule)) return
-		nearbyRestaurants = list
-		restaurantStart = 0
-		renderRestaurants(center, { list })
-	} catch (err) {
-		console.error(err)
-		if (center === getLunchStop(dayTrip, daySchedule)) renderRestaurants(center, { isFailed: true })
-	}
-}
-
-// 換一批：往後看 3 家，看完最後一批再回到第一批
-nextRestaurantsBtn.addEventListener('click', () => {
-	restaurantStart += RESTAURANT_PAGE_SIZE
-	if (restaurantStart >= nearbyRestaurants.length) restaurantStart = 0
-	renderRestaurants(getLunchStop(dayTrip, daySchedule), { list: nearbyRestaurants, start: restaurantStart })
-})
-
-// 讀取車程，並改成較省時的順序
-async function loadDriving(stops) {
-	// 等 0.4 秒再查：連續按「換一個」時只查最後一次，不會一直呼叫免費伺服器
-	await new Promise((resolve) => setTimeout(resolve, 400))
-	if (dayTrip !== stops) return
-
-	const lunchStop = getLunchStop(dayTrip, daySchedule)
-	let driving
-	try {
-		const plan = planDriving(stops, chosenSpot, await getDrivingTable(stops))
-		if (dayTrip !== stops) return // 等待時行程又換了，舊的結果就不用
-		dayTrip = plan.stops
-		daySchedule = plan.schedule
-		driving = plan
-	} catch (err) {
-		console.error(err)
-		if (dayTrip !== stops) return
-		driving = { isFailed: true }
-	}
-
-	// 重新產生後按鈕會是新的，所以先記住焦點在哪一站的哪個按鈕，再放回去
-	const { action, index } = dayTripListEl.contains(document.activeElement) ? document.activeElement.dataset : {}
-	showDayTrip(driving)
-	if (getLunchStop(dayTrip, daySchedule) !== lunchStop) updateRestaurants() // 順序或時間變了，吃午餐的那一站也換了
-	if (!action) return
-	const item = dayTripListEl.children[dayTrip.indexOf(stops[index])]
-	item.querySelector(`[data-action="${action}"]`).focus()
-}
-
-// 換一個、加一站：更新後把焦點移到新的那一站，方便鍵盤操作
-function showNewStop(stops) {
-	const newIndex = stops.findIndex((stop) => !dayTrip.includes(stop))
-	if (newIndex === -1) {
-		showDayTripMessages(['附近沒有其他時間合適的景點可以換了。'])
-		return
-	}
-	isCustomTrip = true
-	updateDayTrip(stops)
-	dayTripListEl.children[newIndex].querySelector('button').focus()
-}
-
-// 用選的景點排好一天，並把面板捲回最上面
-function startDayTrip(chosen) {
-	chosenSpot = chosen
-	isCustomTrip = false
-	setDayStart(tripDateInput.value) // 網頁可能開很久了，所以再看一次現在幾點
-	updateDayTrip(planDayTrip(chosen, spots, getEstimate()))
-	document.querySelector('#dayTripBody').scrollTop = 0
-}
-
 function pickRandom(list) {
 	return list[Math.floor(Math.random() * list.length)]
 }
@@ -345,125 +240,6 @@ drawBtn.addEventListener('click', () => {
 		startDayTrip(drawn)
 		bootstrap.Offcanvas.getOrCreateInstance(dayTripPanelEl).show()
 	})
-})
-
-// 排一日遊：卡片是動態產生的，所以監聽外層（事件委派），景點列表和精選輪播共用
-function handlePlanClick(e) {
-	const btn = e.target.closest('[data-action="plan"]')
-	if (!btn) return
-	planSource = e.currentTarget
-	startDayTrip(spots.find((spot) => spot.id === btn.dataset.id))
-}
-
-spotListEl.addEventListener('click', handlePlanClick)
-featuredListEl.addEventListener('click', handlePlanClick)
-
-// 面板裡的「換一個」和「刪除」
-dayTripListEl.addEventListener('click', (e) => {
-	const btn = e.target.closest('[data-action]')
-	if (!btn) return
-	const index = Number(btn.dataset.index)
-	if (btn.dataset.action === 'swap') {
-		showNewStop(swapStop(dayTrip, index, chosenSpot, spots, getEstimate()))
-	} else {
-		isCustomTrip = true
-		updateDayTrip(sortStops(dayTrip.filter((stop, i) => i !== index), chosenSpot, getEstimate()))
-		addStopBtn.focus()
-	}
-})
-
-addStopBtn.addEventListener('click', () => showNewStop(addStop(dayTrip, chosenSpot, spots, getEstimate())))
-
-// 關閉面板後，把焦點放回「幫我決定」或原本那張卡片（切換交通方式時卡片會重新產生，Bootstrap 找不到舊按鈕）
-dayTripPanelEl.addEventListener('hidden.bs.offcanvas', () => {
-	if (planSource === drawBtn) {
-		drawBtn.focus({ preventScroll: true })
-		return
-	}
-	planSource.querySelector(`[data-action="plan"][data-id="${chosenSpot.id}"]`)?.focus({ preventScroll: true })
-})
-
-// 加入行程：同一組景點只存一次
-document.querySelector('#saveTripBtn').addEventListener('click', () => {
-	const trips = getTrips()
-	const same = trips.find((trip) => isSameTrip(trip.stops, dayTrip))
-	if (same) {
-		showNotice(saveTripStatusEl, `這組景點已經在「我的行程」裡了，日期是 ${formatTripDate(same.date)}。`, 'warning')
-		return
-	}
-	const trip = createTrip(dayTrip, tripDateInput.value, getTravelMode())
-	if (updateTrips([...trips, trip], saveTripStatusEl)) {
-		renderTrips(getTrips())
-		showNotice(saveTripStatusEl, '已加入「我的行程」，關閉面板後可在頁面下方查看。')
-	}
-})
-
-// 存檔：成功回傳 true；失敗時在 statusEl 顯示提示並回傳 false
-function updateTrips(trips, statusEl = tripStatusEl) {
-	try {
-		saveTrips(trips)
-		showNotice(tripStatusEl, '')
-		return true
-	} catch (err) {
-		console.error(err)
-		showNotice(statusEl, '這次的變更存不進瀏覽器，可能是空間已滿或停用了儲存功能。', 'danger')
-		return false
-	}
-}
-
-// 修改其中一筆行程，例如 changeTrip(id, { visited: true })
-function changeTrip(id, changes) {
-	return updateTrips(getTrips().map((trip) => (trip.id === id ? { ...trip, ...changes } : trip)))
-}
-
-// 行程卡片是動態產生的，所以監聽外層（事件委派）
-// 備註：邊打邊存，不重新產生卡片，游標才不會跑掉
-tripListEl.addEventListener('input', (e) => {
-	if (e.target.dataset.action !== 'note') return
-	changeTrip(e.target.closest('.trip-card').dataset.id, { note: e.target.value })
-})
-
-// 去過了：重新產生卡片後，把焦點放回同一個戳章；蓋上去時播放動畫
-tripListEl.addEventListener('change', (e) => {
-	if (e.target.dataset.action !== 'visited') return
-	const { id } = e.target
-	changeTrip(e.target.closest('.trip-card').dataset.id, { visited: e.target.checked })
-	renderTrips(getTrips())
-	const input = document.getElementById(id)
-	input?.focus()
-	if (input?.checked) playStamp(input.nextElementSibling)
-})
-
-// 刪除：先打開確認視窗，按下「刪除」才真的刪掉
-let deletingId = null // 正在確認要不要刪除的行程
-
-tripListEl.addEventListener('click', (e) => {
-	if (e.target.dataset.action !== 'delete') return
-	deletingId = e.target.closest('.trip-card').dataset.id
-	const trip = getTrips().find((item) => item.id === deletingId)
-	if (!trip) {
-		renderTrips(getTrips()) // 已經在別的分頁刪掉了
-		return
-	}
-	document.querySelector('#deleteTripText').textContent = `${formatTripDate(trip.date)}：${trip.stops.map((stop) => stop.name).join('、')}`
-	bootstrap.Modal.getOrCreateInstance(deleteTripModalEl).show()
-})
-
-document.querySelector('#confirmDeleteBtn').addEventListener('click', () => {
-	if (updateTrips(getTrips().filter((trip) => trip.id !== deletingId))) renderTrips(getTrips())
-	bootstrap.Modal.getInstance(deleteTripModalEl).hide()
-})
-
-// 確認視窗關閉後：取消就回到原本的刪除按鈕，刪掉了就回到標題
-deleteTripModalEl.addEventListener('hidden.bs.modal', () => {
-	const deleteBtn = tripListEl.querySelector(`[data-id="${deletingId}"] [data-action="delete"]`)
-	const target = deleteBtn || document.querySelector('#tripsTitle')
-	target.focus({ preventScroll: true })
-})
-
-// 在另一個分頁改了行程，這裡也跟著更新
-window.addEventListener('storage', (e) => {
-	if (e.key === TRIPS_KEY) renderTrips(getTrips())
 })
 
 // 重新載入按鈕是動態產生的，所以監聽外層（事件委派）

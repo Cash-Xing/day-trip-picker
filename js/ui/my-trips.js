@@ -14,7 +14,7 @@ function createTripStopEl(stop, index, { stops, mode }) {
 	return item
 }
 
-// 備註：輸入時由 main.js 自動儲存
+// 備註：輸入時由 events/my-trips.js 自動儲存
 function createNoteEl(trip) {
 	const box = createEl('div', 'mb-2')
 	const label = createEl('label', 'form-label small', '備註（自動儲存）')
@@ -65,7 +65,7 @@ function createTripCard(trip) {
 
 	const ticket = createTicketEl(infoItems, [createStampEl(trip), deleteBtn])
 	ticket.classList.add('ticket-wide', 'trip-card', 'h-100')
-	ticket.dataset.id = trip.id // main.js 用來知道要改哪一筆行程
+	ticket.dataset.id = trip.id // events/my-trips.js 用來知道要改哪一筆行程
 	const col = createEl('div', 'col-lg-6')
 	col.append(ticket)
 	return col

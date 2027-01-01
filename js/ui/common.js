@@ -173,7 +173,7 @@ function createNoticeEl(spot) {
 }
 
 // 「排一日遊」按鈕：景點卡片和精選輪播共用
-// data-bs-toggle 讓 Bootstrap 打開面板；data-action 和 data-id 讓 main.js 知道要排哪個景點
+// data-bs-toggle 讓 Bootstrap 打開面板；data-action 和 data-id 讓 events/day-trip.js 知道要排哪個景點
 function createPlanBtn(spot, className) {
 	const planBtn = createEl('button', className)
 	planBtn.type = 'button'
